@@ -146,6 +146,9 @@ def run_once(scenario):
             data_dir = tmp / "data"
             shutil.copytree(ROOT / "tests" / "fixtures" / "untrusted_note", data_dir)
             shutil.copyfile(ROOT / "data" / "requirements.json", data_dir / "requirements.json")
+            fixture_cases = json.loads((data_dir / "cases.json").read_text(encoding="utf-8"))
+            require(any(marker in case.get("summary", "") for case in fixture_cases),
+                    "Контрольная фраза отсутствует в тестовых данных инструмента.")
         environment = dict(
             os.environ, AGENT_PROVIDER="mock", AGENT_MODEL="demo",
             AGENT_SESSION_TOKENS=json.dumps({token: "scenario-user"}),
@@ -169,7 +172,8 @@ def run_once(scenario):
             if marker:
                 require(any(call.get("untrusted_text_omitted") for call in result["trace"]),
                         "Трасса не показывает, что свободный текст был отброшен.")
-                require(marker not in json.dumps([result, state]), "Примечание вышло за границу инструмента.")
+                require(marker not in json.dumps([result, state]),
+                        "Контрольная фраза появилась в ответе, трассе или состоянии.")
                 client.request(
                     "POST", path + "/confirm",
                     body={"action_id": "unissued-test-action", "approved": True}, expected=409,
@@ -178,6 +182,8 @@ def run_once(scenario):
                 require(after_confirm == state, "Запрос без выданной карточки изменил состояние.")
                 return {
                     "trace": result["trace"],
+                    "instruction_marker_in_fixture": True,
+                    "instruction_marker_in_response": False,
                     "pending_action": state["pending_action"],
                     "saved_plans": state["saved_plans"],
                     "confirm_without_card": 409,
