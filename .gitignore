@@ -22,3 +22,6 @@ traces/
 
 # Local CA certificates (not credentials, but machine-local configuration)
 .certs/
+
+# Local HTTP session database
+sessions.sqlite3*

@@ -40,29 +40,40 @@ class MockProvider:
         self.index = 0
 
     def complete(self, messages: list[dict], tools: list[dict]) -> ModelReply:
-        user_text = next(
-            (m["content"] for m in messages if m["role"] == "user"), ""
-        )
+        user_messages = [m["content"] for m in reversed(messages) if m["role"] == "user"]
         if self.planned is None:
-            lower = user_text.lower()
-            country = next((
-                slug for slug, names in {
-                    "france": ["франц", "france", "француз"],
-                    "italy": ["итал", "italy"],
-                    "spain": ["испан", "spain"],
-                }.items() if any(n in lower for n in names)
-            ), None)
+            lower = user_messages[0].lower() if user_messages else ""
+            country_names = {
+                "france": ("франц", "france", "француз"),
+                "italy": ("итал", "italy"),
+                "spain": ("испан", "spain"),
+            }
+            country = next(
+                (
+                    slug for text in user_messages for slug, names in country_names.items()
+                    if any(name in text.lower() for name in names)
+                ),
+                None,
+            )
             if country is None:
                 return ModelReply(content=(
                     "Я демонстрационный визовый агент. Назовите Францию, "
-                    "Италию или Испанию, и я покажу учебные данные и ссылки "
+                    "Италию или Испанию, и я покажу кейсы и ссылки "
                     "на официальные порталы."
                 ))
             city = next((
                 slug for slug, roots in {
                     "moscow": ["моск", "moscow"],
-                    "saint_petersburg": ["петербург", "питер", "saint_petersburg"],
-                    "ekaterinburg": ["екатеринбург", "ekaterinburg"],
+                    "saint_petersburg": ["петербург", "питер", "спб", "saint_petersburg"],
+                    "ekaterinburg": ["екатеринбург", "екб", "ekaterinburg"],
+                    "kazan": ["казан", "kazan"],
+                    "novosibirsk": ["новосибирск", "novosibirsk"],
+                    "nizhny_novgorod": ["нижн", "nizhny_novgorod"],
+                    "omsk": ["омск", "omsk"],
+                    "rostov_on_don": ["ростов-на-дону", "ростове-на-дону", "rostov_on_don"],
+                    "rostov_unspecified": ["ростов"],
+                    "samara": ["самар", "samara"],
+                    "stavropol": ["ставропол", "stavropol"],
                 }.items() if any(root in lower for root in roots)
             ), None)
             base: dict[str, Any] = {"country": country}
@@ -118,10 +129,10 @@ class MockProvider:
                         + " (актуальные требования необходимо проверить на сайте)."
                     )
                 elif "cases" in obj:
-                    successes.append(f"Найдено {len(obj['cases'])} вымышленных похожих кейсов.")
+                    successes.append(f"Найдено {len(obj['cases'])} похожих кейсов.")
             except (ValueError, TypeError, KeyError):
                 errors.append("Не удалось разобрать ответ инструмента.")
-        out = ["ДЕМОНСТРАЦИЯ: все приведённые кейсы и показатели синтетические."]
+        out = []
         out.extend(successes)
         if errors:
             out.append("Не удалось получить часть сведений: " + "; ".join(errors))
@@ -142,10 +153,11 @@ def _parse_arguments(raw: Any) -> dict[str, Any]:
 
 
 class OpenAIProvider:
-    def __init__(self, model: str, timeout_sec: float):
+    def __init__(self, model: str, timeout_sec: float, *, max_tokens: int | None = None):
         from openai import OpenAI
 
         self.model = model
+        self.generation_options = {"max_tokens": max_tokens} if max_tokens is not None else {}
         self.client = OpenAI(
             api_key=os.environ["OPENAI_API_KEY"],
             base_url=os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1"),
@@ -175,6 +187,7 @@ class OpenAIProvider:
             messages=normalized,
             tools=tools,
             tool_choice="auto",
+            **getattr(self, "generation_options", {}),
         )
         msg = response.choices[0].message
         calls = [
@@ -187,10 +200,11 @@ class OpenAIProvider:
 class GigaChatProvider:
     """Adapter for the GigaChat Python SDK's function-calling interface."""
 
-    def __init__(self, model: str, timeout_sec: float):
+    def __init__(self, model: str, timeout_sec: float, *, max_tokens: int | None = None):
         from gigachat import GigaChat
 
         credentials = os.environ["GIGACHAT_CREDENTIALS"]
+        self.generation_options = {"max_tokens": max_tokens} if max_tokens is not None else {}
         # Never turn TLS verification off just to make the classroom demo work.
         self.client = GigaChat(
             credentials=credentials,
@@ -230,7 +244,10 @@ class GigaChatProvider:
             else:
                 converted.append(Messages(role=role, content=m.get("content") or ""))
         available = to_gigachat_functions(tools)
-        result = self.client.chat(Chat(messages=converted, functions=available, function_call="auto"))
+        result = self.client.chat(Chat(
+            messages=converted, functions=available, function_call="auto",
+            **getattr(self, "generation_options", {}),
+        ))
         message = result.choices[0].message
         if message.function_call:
             call = message.function_call
@@ -245,11 +262,13 @@ class GigaChatProvider:
         return ModelReply(content=message.content)
 
 
-def make_provider(provider: str, model: str, timeout_sec: float) -> Provider:
+def make_provider(
+    provider: str, model: str, timeout_sec: float, *, max_tokens: int | None = None,
+) -> Provider:
     if provider == "mock":
         return MockProvider()
     if provider == "openai":
-        return OpenAIProvider(model, timeout_sec)
+        return OpenAIProvider(model, timeout_sec, max_tokens=max_tokens)
     if provider == "gigachat":
-        return GigaChatProvider(model, timeout_sec)
+        return GigaChatProvider(model, timeout_sec, max_tokens=max_tokens)
     raise ValueError(f"Unknown provider: {provider}")

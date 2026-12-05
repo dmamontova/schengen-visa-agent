@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "schengen-visa-agent"
 version = "0.1.0"
-description = "Educational agent with tools for synthetic Schengen visa analytics"
+description = "Educational agent for Schengen visa case reports"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -16,7 +16,8 @@ dependencies = [
 [project.optional-dependencies]
 openai = ["openai>=1.40,<3"]
 gigachat = ["gigachat>=0.2.0,<0.3"]
-dev = ["pytest>=8,<10"]
+service = ["fastapi>=0.115,<1", "uvicorn>=0.30,<1"]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1"]
 
 [project.scripts]
 schengen-agent = "schengen_agent.cli:main"

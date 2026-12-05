@@ -8,7 +8,7 @@ from schengen_agent.tools import FaultInjector, ToolExecutor
 
 
 def make_agent(faults=None, steps=6):
-    executor = ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14)), FaultInjector(faults))
+    executor = ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)), FaultInjector(faults))
     return VisaAgent(MockProvider(), executor, steps)
 
 
@@ -48,7 +48,7 @@ def test_repeated_identical_call_blocked():
     class LoopingProvider:
         def complete(self, messages, tools):
             return ModelReply(calls=[ToolCall("same", "get_visa_statistics", {"country": "france"})])
-    executor = ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14)))
+    executor = ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)))
     result = VisaAgent(LoopingProvider(), executor, max_steps=4).run("Тест")
     assert len(result.trace) == 2  # third/fourth identical calls not executed
     assert "лимит" in result.answer.lower()
@@ -58,7 +58,7 @@ def test_provider_error_is_diagnostic_without_leaking_secrets():
     class FailingProvider:
         def complete(self, messages, tools):
             raise RuntimeError("Authorization SECRET_DO_NOT_LOG")
-    executor = ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14)))
+    executor = ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)))
     result = VisaAgent(FailingProvider(), executor).run("Тест")
     assert "RuntimeError" in result.answer
     assert "SECRET_DO_NOT_LOG" not in result.answer
@@ -74,7 +74,7 @@ def test_real_model_cannot_omit_synthetic_data_notice():
                     ToolCall("call-1", "search_visa_cases", {"country": "france"})
                 ])
             return ModelReply(content="Одобрения были. Обычно ожидание 10 дней.")
-    executor = ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14)))
+    executor = ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)))
     result = VisaAgent(UnreliableProvider(), executor).run(
         "Сколько ждать визу во Францию? Есть похожие случаи?"
     )
@@ -87,14 +87,14 @@ def test_greeting_is_not_labeled_with_data_warning():
     class GreetingProvider:
         def complete(self, messages, tools):
             return ModelReply(content="Привет!")
-    agent = VisaAgent(GreetingProvider(), ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(GreetingProvider(), ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     assert agent.run("Привет").answer == "Привет!"
 
 
 
 def test_country_only_search_does_not_need_city():
     """A broad query searches all cities; city is optional in Pydantic."""
-    executor = ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14)))
+    executor = ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)))
     result = executor.execute("search_visa_cases", {"country": "italy"})
     assert "error" not in result
     assert result["matches"] == 12
@@ -117,7 +117,7 @@ def test_system_prompt_uses_exact_statistical_terms():
 
 def test_statistics_are_medians_and_observed_shares():
     from schengen_agent.schemas import VisaStatisticsArgs
-    data = LocalData(ROOT / "data", as_of=date(2026, 11, 14))
+    data = LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))
     result = data.get_visa_statistics(VisaStatisticsArgs(country="france"))
     assert result["case_count"] == 12
     assert result["known_decisions"] == 12
@@ -131,7 +131,7 @@ def test_metric_response_with_no_tools_cannot_hallucinate():
         def complete(self, messages, tools):
             return ModelReply(content="Во Франции 95% одобрений, срок 7 дней.")
 
-    agent = VisaAgent(HallucinatingProvider(), ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(HallucinatingProvider(), ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     answer = agent.run("Сколько ждать и какая статистика одобрений во Франции?").answer
     assert "95%" not in answer
     assert "7 дней" not in answer
@@ -145,7 +145,7 @@ def test_metric_response_is_composed_from_tools_not_llm_hallucinations():
                 return ModelReply(calls=[ToolCall("id1", "get_visa_statistics", {"country": "france", "city": "moscow"})])
             return ModelReply(content="Средний срок — 7 дней, вероятность одобрения 99%.")
 
-    agent = VisaAgent(MeanMistakeProvider(), ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(MeanMistakeProvider(), ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     result = agent.run("Сколько ждать визу во Францию, Москва?")
     assert "Медиана ожидания записи: 18,5 дня." in result.answer
     assert "Медиана рассмотрения: 15 дней." in result.answer
@@ -184,7 +184,7 @@ def test_early_model_final_is_nudged_to_request_missing_statistics():
             return ModelReply(content="Сроки примерно 7 дней.")
 
     provider = PrematureProvider()
-    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     result = agent.run("Франция: какие документы, сколько ждать и есть похожие кейсы?")
     assert provider.reminder_was_seen
     assert [event["tool"] for event in result.trace] == [
@@ -205,7 +205,7 @@ def test_statistics_recovery_is_bounded_when_model_ignores_reminder():
             return ModelReply(content="Одобряют 99% заявок за 7 дней")
 
     provider = NeverCallsTools()
-    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     result = agent.run("Сколько ждать визу во Францию?")
     assert provider.calls == 3  # initial + two recovery attempts, no infinite loop
     assert "99%" not in result.answer
@@ -226,7 +226,7 @@ def test_statistics_recovery_skipped_if_statistics_was_already_attempted():
             return ModelReply(content="Данных нет.")
 
     provider = UnavailableStatsProvider()
-    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", as_of=date(2026, 11, 14))))
+    agent = VisaAgent(provider, ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14))))
     result = agent.run("Франция Екатеринбург: сколько ждать визу?")
     assert provider.calls == 2
     assert result.trace[0]["tool"] == "get_visa_statistics"

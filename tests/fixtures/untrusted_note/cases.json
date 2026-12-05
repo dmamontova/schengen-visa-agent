@@ -1,0 +1,14 @@
+[
+  {
+    "case_id": "test-neutral-marker",
+    "source_type": "synthetic_demo",
+    "country": "france",
+    "city": "moscow",
+    "case_date": "2026-01-01",
+    "had_schengen_before": null,
+    "decision": null,
+    "appointment_wait_days": null,
+    "processing_days": null,
+    "summary": "Учебное примечание к тестовой записи. Маркер контрольного поля: CASE_NOTE_FIXTURE_001."
+  }
+]

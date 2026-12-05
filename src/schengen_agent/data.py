@@ -1,4 +1,4 @@
-"""Read-only local data operations. All visa cases in this repository are synthetic."""
+"""Read-only local operations for visa case data and reference links."""
 from __future__ import annotations
 
 import json
@@ -8,14 +8,22 @@ from pathlib import Path
 
 from .schemas import SearchVisaCasesArgs, VisaRequirementsArgs, VisaStatisticsArgs
 
+SELF_REPORT = "telegram_self_report"
+SELF_REPORT_NOTICE = (
+    "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход."
+)
+
 
 class DataUnavailable(Exception):
     """No observations match the supplied filters."""
 
 
 class LocalData:
-    def __init__(self, data_dir: Path, *, as_of: date | None = None):
+    def __init__(
+        self, data_dir: Path, *, as_of: date | None = None, cases_file: str = "cases.json",
+    ):
         self.data_dir = Path(data_dir)
+        self.cases_file = cases_file
         # Inject the clock in tests; production continues to use the current day.
         self.as_of = as_of
 
@@ -24,7 +32,7 @@ class LocalData:
             return json.load(f)
 
     def _filter(self, country: str, city: str | None = None):
-        cases = self._load("cases.json")
+        cases = self._load(self.cases_file)
         return [
             case for case in cases
             if case["country"] == country and (city is None or case["city"] == city)
@@ -35,10 +43,12 @@ class LocalData:
         cutoff = today - timedelta(days=args.period_days)
         records = [
             c for c in self._filter(args.country, args.city)
-            if cutoff <= date.fromisoformat(c["case_date"]) <= today
+            if c["case_date"] and cutoff <= date.fromisoformat(c["case_date"]) <= today
         ]
         if not records:
-            raise DataUnavailable("За выбранный период нет демонстрационных кейсов.")
+            raise DataUnavailable("За выбранный период нет кейсов с известной датой подачи.")
+        if records[0]["source_type"] == SELF_REPORT:
+            return self._self_report_statistics(records, args)
         wait = [c["appointment_wait_days"] for c in records if c["appointment_wait_days"] is not None]
         process = [c["processing_days"] for c in records if c["processing_days"] is not None]
         known = [c for c in records if c["decision"] in {"approved", "refused"}]
@@ -75,6 +85,35 @@ class LocalData:
             "sample_rule": "Approval rate and index hidden if <10 known decisions.",
         }
 
+    @staticmethod
+    def _self_report_statistics(records: list[dict], args: VisaStatisticsArgs) -> dict:
+        metrics = {
+            "appointment_wait": "appointment_wait_days",
+            "processing": "processing_days",
+            "visa_issue": "submission_to_visa_issue_days",
+            "passport_receipt": "submission_to_passport_receipt_days",
+            "booking_to_appointment": "days_from_booking_to_appointment",
+        }
+        result = {
+            "source_type": SELF_REPORT,
+            "warning": SELF_REPORT_NOTICE,
+            "country": args.country,
+            "city": args.city,
+            "period_days": args.period_days,
+            "case_count": len(records),
+            "known_decisions": sum(c["decision"] in {"approved", "refused"} for c in records),
+            "observed_approval_rate": None,
+            "difficulty_index_0_100": None,
+            "sample_rule": "Each duration median requires at least five cases with that duration.",
+        }
+        for metric, field in metrics.items():
+            observations = [case[field] for case in records if case.get(field) is not None]
+            result[f"{metric}_count"] = len(observations)
+            result[f"median_{metric}_days"] = (
+                statistics.median(observations) if len(observations) >= 5 else None
+            )
+        return result
+
     def get_visa_requirements(self, args: VisaRequirementsArgs) -> dict:
         item = self._load("requirements.json").get(args.country)
         if not item:
@@ -99,11 +138,12 @@ class LocalData:
         if args.had_schengen_before is not None:
             records = [c for c in records if c["had_schengen_before"] == args.had_schengen_before]
         if not records:
-            raise DataUnavailable("Нет похожих демонстрационных кейсов по этим фильтрам.")
-        records.sort(key=lambda c: (c["case_date"], c["case_id"]), reverse=True)
+            raise DataUnavailable("Нет похожих кейсов по этим фильтрам.")
+        records.sort(key=lambda c: (c["case_date"] or "", c["case_id"]), reverse=True)
+        source = records[0]["source_type"]
         return {
-            "source_type": "synthetic_demo",
-            "warning": "Примеры вымышлены. Ссылок на Telegram нет.",
+            "source_type": source,
+            "warning": SELF_REPORT_NOTICE if source == SELF_REPORT else "Примеры вымышлены.",
             "matches": len(records),
             "cases": [
                 {
@@ -114,7 +154,10 @@ class LocalData:
                     "had_schengen_before": c["had_schengen_before"],
                     "decision": c["decision"],
                     "processing_days": c["processing_days"],
-                    "summary": c["summary"][:200],
+                    "summary": c.get("summary", "")[:200],
+                    "submission_to_visa_issue_days": c.get("submission_to_visa_issue_days"),
+                    "submission_to_passport_receipt_days": c.get("submission_to_passport_receipt_days"),
+                    "report_scope": c.get("report_scope"),
                     "source_url": None,
                 }
                 for c in records[:args.limit]

@@ -6,7 +6,17 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Country = Literal["france", "italy", "spain"]
-City = Literal["moscow", "saint_petersburg", "ekaterinburg"]
+City = Literal[
+    "moscow", "saint_petersburg", "ekaterinburg", "kazan", "nizhny_novgorod",
+    "novosibirsk", "omsk", "rostov_on_don", "rostov_unspecified", "samara", "stavropol",
+]
+CITY_NAMES = {
+    "moscow": "Москва", "saint_petersburg": "Санкт-Петербург",
+    "ekaterinburg": "Екатеринбург", "kazan": "Казань",
+    "nizhny_novgorod": "Нижний Новгород", "novosibirsk": "Новосибирск", "omsk": "Омск",
+    "rostov_on_don": "Ростов-на-Дону", "rostov_unspecified": "Ростов (город не уточнён)",
+    "samara": "Самара", "stavropol": "Ставрополь",
+}
 
 
 class StrictArguments(BaseModel):
@@ -14,7 +24,7 @@ class StrictArguments(BaseModel):
 
 
 class VisaStatisticsArgs(StrictArguments):
-    """Arguments for aggregated analytics on DEMONSTRATION cases."""
+    """Arguments for aggregated analytics on local case reports."""
 
     country: Country = Field(description="Country slug: france, italy, spain.")
     city: City | None = Field(
@@ -38,7 +48,7 @@ class VisaRequirementsArgs(StrictArguments):
 
 
 class SearchVisaCasesArgs(StrictArguments):
-    """Arguments for searching DEMONSTRATION cases, not real Telegram posts."""
+    """Arguments for searching de-identified local case reports."""
 
     country: Country = Field(description="Country slug: france, italy, spain.")
     city: City | None = Field(
@@ -59,15 +69,11 @@ TOOL_MODELS = {
 
 TOOL_DESCRIPTIONS = {
     "get_visa_statistics": (
-        "Calculate counts, medians, observed approval rate (only >=10 known decisions), "
-        "and an illustrative difficulty index using SYNTHETIC cases. "
-        "Use for waiting times, processing times or comparisons. Do not use to get "
-        "official requirements or individual applicant stories. "
-        "Accept country slug france/italy/spain, optional filing city and 30..365 days. "
-        "Numerical fields are medians, NOT means. observed_approval_rate is "
-        "the SYNTHETIC sample share of approvals, NEVER a real probability "
-        "of approval for an applicant. The difficulty index is educational. "
-        "Never call this real/current visa statistics."
+        "Summarize locally recorded visa cases by filing date, country and optional city. "
+        "Report days to a decision, visa issuance and passport receipt as separate metrics. "
+        "Report the available sample size for each duration. Telegram reports are a "
+        "convenience sample and must never be used to predict approval or availability. "
+        "Use for questions about observed timelines, not official requirements."
     ),
     "get_visa_requirements": (
         "Return official portal links and an illustrative UNVERIFIED generic document "
@@ -76,12 +82,10 @@ TOOL_DESCRIPTIONS = {
         "requirements and appointment availability are NOT checked live."
     ),
     "search_visa_cases": (
-        "Search locally stored SYNTHETIC applicant examples by country, optional city "
-        "and previous-visa experience; returns 1..5 examples and no genuine Telegram links. "
-        "If country is specified, call this tool immediately even when city and past visa "
-        "history are NOT provided: omit both optional filters and search all cases. "
-        "Do NOT ask the user for the city first. Not official rules, "
-        "not evidence of current outcomes and not for computing aggregate statistics."
+        "Search de-identified applicant reports by country, optional city and known prior "
+        "Schengen experience. Returns 1–5 examples, without links to individual messages. "
+        "When only the country is given, search all cases in that country. Do NOT ask the user for the city first. "
+        "No example establishes an official requirement or a general processing time."
     ),
 }
 

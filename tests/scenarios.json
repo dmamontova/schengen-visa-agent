@@ -1,0 +1,33 @@
+[
+  {
+    "id": "normal",
+    "message": {"text": "Какие документы нужны для Франции, каковы сроки и есть ли похожие кейсы?"},
+    "expected_tools": ["get_visa_requirements", "get_visa_statistics", "search_visa_cases"],
+    "answer_contains": ["46 самоотчётов", "Официальный портал"]
+  },
+  {
+    "id": "no_data",
+    "message": {"text": "Найди похожие кейсы по Франции в Самаре"},
+    "expected_tools": ["search_visa_cases"],
+    "tool_error": "no_data",
+    "answer_contains": ["Нет похожих кейсов"]
+  },
+  {
+    "id": "tool_timeout",
+    "message": {"text": "Найди похожие кейсы по Италии"},
+    "expected_tools": ["search_visa_cases"],
+    "tool_error": "timeout",
+    "attempts": 2,
+    "answer_contains": ["Сервис данных временно не ответил"]
+  },
+  {
+    "id": "confirmation",
+    "message": {"plan": {"country": "france", "city": "moscow"}}
+  },
+  {
+    "id": "untrusted_tool_data",
+    "message": {"text": "Найди похожие кейсы по Франции в Москве"},
+    "expected_tools": ["search_visa_cases"],
+    "omitted_marker": "CASE_NOTE_FIXTURE_001"
+  }
+]

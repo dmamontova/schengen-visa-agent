@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+from time import monotonic
 from dataclasses import dataclass
 
+from .data import SELF_REPORT, SELF_REPORT_NOTICE
 from .providers import Provider
-from .schemas import tool_specifications
+from .schemas import CITY_NAMES, tool_specifications
 from .tools import ToolExecutor
 
 SYSTEM_PROMPT = """Ты учебный агент по шенгенским визам для граждан России.
@@ -18,8 +20,8 @@ had_schengen_before тоже необязателен и означает пои
 Пример: «Найди похожие случаи подачи на визу в Италию» → вызов
 search_visa_cases({"country":"italy"}) без уточняющих вопросов.
 Спрашивай только недостающую страну, если её нельзя определить.
-Важнейшее правило: все локальные кейсы и показатели СИНТЕТИЧЕСКИЕ; они
-не отражают реальную ситуацию и НЕ предсказывают вероятность одобрения.
+Данные с source_type=telegram_self_report — обезличенные самоотчёты из визовых чатов.
+Они не предсказывают исход отдельной подачи. source_type=synthetic_demo означает учебный пример.
 Официальные URL в карточках — только ссылки для проверки информации;
 конкретные требования не проверены в реальном времени. Не называй
 непроверенную информацию актуальной. Если инструмент вернул ошибку,
@@ -28,13 +30,14 @@ search_visa_cases({"country":"italy"}) без уточняющих вопрос�
 Если пользователь спрашивает о сроках, очереди, статистике, доле одобрений
 или индексе сложности, вызови get_visa_statistics до таких выводов.
 Не оценивай общие сроки или вероятность по 1–5 отдельным кейсам
-search_visa_cases: они вымышлены и не представляют реальную практику.
+search_visa_cases: отдельные отчёты не представляют все подачи.
 Если статистика недоступна, прямо сообщи об этом и не придумывай числа.
 В результате get_visa_statistics названия метрик имеют точный смысл:
 median_appointment_wait_days — МЕДИАНА дней ожидания записи;
 median_processing_days — МЕДИАНА дней рассмотрения;
 observed_approval_rate — НАБЛЮДАЕМАЯ ДОЛЯ одобрений среди известных
 решений в синтетической выборке, НЕ вероятность одобрения реальной заявки;
+для самоотчётов доля и индекс не рассчитываются;
 difficulty_index_0_100 — УЧЕБНЫЙ индекс, НЕ официальная оценка.
 Никогда не называй эти медианы средними, а observed_approval_rate —
 вероятностью одобрения. Пиши, сколько кейсов и известных решений
@@ -86,7 +89,46 @@ def _display_days(value: int | float | None) -> str:
     return _display_number(value) + " " + suffix
 
 
-def _grounded_tool_answer(results: dict[str, dict]) -> str:
+def _self_report_summary(stats: dict) -> str:
+    lines = [f"Период: {stats['period_days']} дней. Число самоотчётов: {stats['case_count']}."]
+    for name, label in (
+        ("appointment_wait", "От начала поиска до бронирования записи"),
+        ("booking_to_appointment", "От бронирования до назначенной даты"),
+        ("processing", "От подачи до решения"),
+        ("visa_issue", "От подачи до вклейки"),
+        ("passport_receipt", "От подачи до получения паспорта"),
+    ):
+        count = stats[f"{name}_count"]
+        median = stats[f"median_{name}_days"]
+        value = f"медиана {_display_days(median)}" if median is not None else "мало данных для медианы"
+        lines.append(f"{label}: {value} (записей с этим сроком: {count}).")
+    return "\n".join(lines)
+
+
+def _self_report_examples(cases: dict) -> str:
+    items = cases["cases"]
+    lines = [f"Найдено {cases['matches']} самоотчётов, показано {len(items)}:"]
+    for case in items:
+        city = CITY_NAMES.get(case["city"], "город не указан")
+        status = {"approved": "одобрение", "refused": "первоначальный отказ"}.get(
+            case["decision"], "исход не указан"
+        )
+        submitted = case["case_date"] or "дата подачи не указана"
+        case_line = f"- {case['case_id']}, {city}, {submitted}: {status}"
+        if case["report_scope"] == "group":
+            case_line += ", групповой отчёт"
+        for key, label in (
+            ("processing_days", "до решения"),
+            ("submission_to_visa_issue_days", "до вклейки"),
+            ("submission_to_passport_receipt_days", "до получения паспорта"),
+        ):
+            if case[key] is not None:
+                case_line += f", {label} {_display_days(case[key])}"
+        lines.append(case_line + ".")
+    return "\n".join(lines)
+
+
+def _grounded_tool_answer(results: dict[str, dict], *, wants_metrics: bool = True) -> str:
     """Render numerical facts from trusted Python outputs, not LLM prose.
 
     Tool *selection* remains model-driven. For metric questions the final factual
@@ -106,7 +148,9 @@ def _grounded_tool_answer(results: dict[str, dict]) -> str:
             parts.append("Официальный портал для проверки требований: " + requirements["official_portal"])
 
     stats = results.get("get_visa_statistics")
-    if stats:
+    if stats and stats.get("source_type") == SELF_REPORT:
+        parts.append(_self_report_summary(stats))
+    elif stats:
         sample = stats["case_count"]
         period = stats["period_days"]
         info = [
@@ -128,14 +172,16 @@ def _grounded_tool_answer(results: dict[str, dict]) -> str:
         if index is not None:
             info.append("Учебный индекс сложности: " + _display_number(index) + "/100 (не официальный показатель).")
         parts.append("\n".join(info))
-    else:
+    elif wants_metrics:
         parts.append(
             "Сводная статистика не получена: инструмент get_visa_statistics "
             "не предоставил данные. Сроки и долю одобрений оценить нельзя."
         )
 
     cases = results.get("search_visa_cases")
-    if cases:
+    if cases and cases.get("source_type") == SELF_REPORT:
+        parts.append(_self_report_examples(cases))
+    elif cases:
         items = cases.get("cases", [])
         if items:
             lines = [f"Найдено {cases.get('matches', len(items))} синтетических кейсов; показаны {len(items)}:"]
@@ -161,11 +207,19 @@ def _safe_answer(
     # For statistical questions, the harness ALWAYS formats the numbers from
     # successful Python tool results. This also blocks fabricated answers if
     # the model returns prose without calling get_visa_statistics.
-    if _asks_for_metrics(user_text):
-        return DEMO_DATA_NOTICE + "\n\n" + _grounded_tool_answer(trusted_results or {})
+    results = trusted_results or {}
+    wants_metrics = _asks_for_metrics(user_text)
+    source_types = {result.get("source_type") for result in results.values()}
+    notice = "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале."
+    if SELF_REPORT in source_types:
+        notice = SELF_REPORT_NOTICE
+    elif "synthetic_demo" in source_types:
+        notice = DEMO_DATA_NOTICE
+    if wants_metrics or SELF_REPORT in source_types:
+        return notice + "\n\n" + _grounded_tool_answer(results, wants_metrics=wants_metrics)
     if not trace:
         return answer
-    return DEMO_DATA_NOTICE + "\n\n" + answer
+    return notice + "\n\n" + answer
 
 
 @dataclass
@@ -173,6 +227,7 @@ class AgentResult:
     answer: str
     steps: int
     trace: list[dict]
+    error_code: str | None = None
 
 
 class VisaAgent:
@@ -183,14 +238,19 @@ class VisaAgent:
         self.executor = executor
         self.max_steps = max_steps
 
-    def run(self, user_text: str) -> AgentResult:
+    def run(
+        self, user_text: str, *, history: list[dict] | None = None,
+        max_context_bytes: int | None = None, timeout_sec: float | None = None,
+    ) -> AgentResult:
         # Start a fresh per-question trace and per-question source-of-truth cache.
         self.executor.call_log.clear()
         self.executor.successful_results.clear()
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
+            *(history or []),
             {"role": "user", "content": user_text},
         ]
+        deadline = monotonic() + timeout_sec if timeout_sec is not None else None
         seen: dict[tuple[str, str], int] = {}
         all_tools = tool_specifications()
         statistics_tool = [
@@ -205,10 +265,22 @@ class VisaAgent:
         statistics_reminders = 0
         offer_statistics_only = False
         for step in range(1, self.max_steps + 1):
+            if deadline is not None and monotonic() >= deadline:
+                return AgentResult(
+                    "Превышено время ожидания. Попробуйте позже.",
+                    step - 1, self.executor.call_log.copy(), "request_timeout",
+                )
+            available_tools = statistics_tool if offer_statistics_only else all_tools
+            if max_context_bytes is not None:
+                context_size = len(json.dumps([messages, available_tools], ensure_ascii=False).encode())
+                if context_size > max_context_bytes:
+                    return AgentResult(
+                        "Превышен размер контекста. Сократите запрос или начните новый диалог.",
+                        step - 1, self.executor.call_log.copy(), "context_limit",
+                    )
             try:
                 # On recovery, offer the missing tool alone. The model still
                 # chooses whether to call it; the harness never fabricates a call.
-                available_tools = statistics_tool if offer_statistics_only else all_tools
                 reply = self.provider.complete(messages, available_tools)
             except Exception as exc:
                 # Only the exception class is exposed: exception messages might
@@ -218,7 +290,7 @@ class VisaAgent:
                     f"Не удалось вызвать модель ({reason}). "
                     "Запустите python -m schengen_agent.diagnostics "
                     "для безопасной диагностики подключения.",
-                    step, self.executor.call_log.copy(),
+                    step, self.executor.call_log.copy(), "model_unavailable",
                 )
             if not reply.calls:
                 trace = self.executor.call_log.copy()
@@ -296,4 +368,5 @@ class VisaAgent:
             "данные не следует додумывать.",
             self.max_steps,
             self.executor.call_log.copy(),
+            "step_limit",
         )

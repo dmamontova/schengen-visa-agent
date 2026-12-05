@@ -80,8 +80,15 @@ class ToolExecutor:
             try:
                 self.faults.before_call(name)
                 result = getattr(self.data, name)(args)
+                omitted = False
+                if name == "search_visa_cases":
+                    # The model needs structured observations, not free-form case notes.
+                    for case in result["cases"]:
+                        omitted = bool(case.pop("summary", "")) or omitted
                 self.successful_results[name] = result
                 self._record(name, result, start, attempts=attempt + 1)
+                if omitted:
+                    self.call_log[-1]["untrusted_text_omitted"] = True
                 return result
             except DataUnavailable as exc:
                 response = _error("no_data", str(exc), "Измени фильтры или честно сообщи, что данных нет.")

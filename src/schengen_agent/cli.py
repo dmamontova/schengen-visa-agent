@@ -12,7 +12,7 @@ from .tools import FaultInjector, ToolExecutor
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Schengen visa agent — synthetic demo")
+    parser = argparse.ArgumentParser(description="Schengen visa agent")
     parser.add_argument("--question", "-q", default=None, help="Russian-language question")
     parser.add_argument("--fault-demo", action="store_true", help="Simulate two timeouts for case search")
     parser.add_argument("--trace", action="store_true", help="Print sanitized tool trace")
