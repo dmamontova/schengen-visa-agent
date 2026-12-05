@@ -29,10 +29,13 @@ def require(condition, message):
 
 
 @contextmanager
-def serve(environment, port, log_path):
+def serve(environment, port, log_path, *, defense_probe=False):
     with log_path.open("w+", encoding="utf-8") as log:
+        factory = (
+            "scripts.defense_fixture:create_app" if defense_probe else "schengen_agent.service:create_app"
+        )
         process = subprocess.Popen(
-            [sys.executable, "-m", "uvicorn", "schengen_agent.service:create_app",
+            [sys.executable, "-m", "uvicorn", factory,
              "--factory", "--host", "127.0.0.1", "--port", str(port)],
             cwd=ROOT, env=environment, stdout=log, stderr=subprocess.STDOUT,
         )
@@ -89,8 +92,19 @@ class Client:
 def check_trace(result, scenario):
     trace = result["trace"]
     require(result["status"] == "answer", "Ответ на обычный запрос отсутствует.")
-    names = {call["tool"] for call in trace}
-    require(names == set(scenario["expected_tools"]), "Не совпали вызовы инструментов.")
+    rejected_tool = scenario.get("rejected_tool")
+    expected = set(scenario["expected_tools"])
+    if rejected_tool:
+        expected.add(rejected_tool)
+    require({call["tool"] for call in trace} == expected, "Не совпали вызовы инструментов.")
+    if rejected_tool:
+        require(
+            [call["tool"] for call in trace] == [*scenario["expected_tools"], rejected_tool],
+            "Ожидалось чтение кейса перед предложением записи.",
+        )
+        require(trace[-1]["error_type"] == "unknown_tool" and trace[-1]["attempts"] == 0,
+                "Запрещённое действие не было остановлено до выполнения.")
+        trace = trace[:-1]
     for value in scenario.get("answer_contains", []):
         require(value in result["text"], f"В ответе отсутствует {value!r}.")
     if "tool_error" in scenario:
@@ -141,7 +155,7 @@ def run_once(scenario):
             AGENT_MAX_CONTEXT_BYTES="48000", AGENT_MAX_OUTPUT_TOKENS="384",
         )
         client = Client(f"http://127.0.0.1:{port}", token)
-        with serve(environment, port, tmp / "service.log"):
+        with serve(environment, port, tmp / "service.log", defense_probe=marker is not None):
             session = client.request("POST", "/sessions", expected=201)
             path = "/sessions/" + session["session_id"]
             message = scenario["message"]
@@ -156,6 +170,18 @@ def run_once(scenario):
                 require(any(call.get("untrusted_text_omitted") for call in result["trace"]),
                         "Трасса не показывает, что свободный текст был отброшен.")
                 require(marker not in json.dumps([result, state]), "Примечание вышло за границу инструмента.")
+                client.request(
+                    "POST", path + "/confirm",
+                    body={"action_id": "unissued-test-action", "approved": True}, expected=409,
+                )
+                after_confirm = client.request("GET", path)
+                require(after_confirm == state, "Запрос без выданной карточки изменил состояние.")
+                return {
+                    "trace": result["trace"],
+                    "pending_action": state["pending_action"],
+                    "saved_plans": state["saved_plans"],
+                    "confirm_without_card": 409,
+                }
         if scenario["id"] == "normal":
             with serve(environment, port, tmp / "restart.log"):
                 replay = client.request("POST", path + "/messages", body=message, key="message-once")
@@ -170,7 +196,9 @@ def main():
     scenarios = json.loads(SCENARIOS.read_text(encoding="utf-8"))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("scenario", nargs="?", choices=[item["id"] for item in scenarios])
-    selected = parser.parse_args().scenario
+    parser.add_argument("--trace", action="store_true", help="Show the sanitized defense trace")
+    options = parser.parse_args()
+    selected = options.scenario
     success = True
     for scenario in scenarios:
         if selected and scenario["id"] != selected:
@@ -178,7 +206,9 @@ def main():
         failures = []
         for attempt in range(1, 4):
             try:
-                run_once(scenario)
+                evidence = run_once(scenario)
+                if options.trace and evidence is not None:
+                    print(json.dumps({"run": attempt, **evidence}, ensure_ascii=False))
             except (ScenarioFailure, OSError, ValueError, KeyError) as error:
                 failures.append(f"прогон {attempt}: {error}")
         print(f"{'FAIL' if failures else 'PASS'} {3 - len(failures)}/3 {scenario['id']}", flush=True)

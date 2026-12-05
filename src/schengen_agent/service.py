@@ -13,7 +13,7 @@ from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
-from typing import Annotated
+from typing import Annotated, Protocol
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
@@ -25,7 +25,7 @@ from pydantic import Field
 from .agent import VisaAgent
 from .config import Settings
 from .data import LocalData
-from .providers import make_provider
+from .providers import Provider, make_provider
 from .schemas import City, Country, StrictArguments, VisaRequirementsArgs
 from .tools import FaultInjector, ToolExecutor
 
@@ -37,6 +37,12 @@ IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key", min_lengt
 def request_fingerprint(body: StrictArguments) -> str:
     payload = json.dumps(body.model_dump(), sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(payload.encode()).hexdigest()
+
+
+class ProviderFactory(Protocol):
+    def __call__(
+        self, provider: str, model: str, timeout_sec: float, *, max_tokens: int,
+    ) -> Provider: ...
 
 
 class Question(StrictArguments):
@@ -191,7 +197,7 @@ def prepare_plan(data: LocalData, selection: PlanRequest, state: dict) -> dict:
     return {"status": "needs_confirmation", "action": action}
 
 
-def create_app() -> FastAPI:
+def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
     settings = Settings.from_env()
     # Tokens are provisioned by the service operator. The mapping is server-side.
     tokens = json.loads(os.getenv("AGENT_SESSION_TOKENS", "{}"))
@@ -275,7 +281,7 @@ def create_app() -> FastAPI:
 
     def run_question(question: str, history: list[dict]):
         faults = FaultInjector({"search_visa_cases": ["timeout", "timeout"]}) if demo_tool_timeout else None
-        provider = make_provider(
+        provider = (provider_factory or make_provider)(
             settings.provider, settings.model, min(settings.timeout_sec, settings.request_timeout_sec),
             max_tokens=settings.max_output_tokens,
         )
