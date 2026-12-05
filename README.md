@@ -13,6 +13,39 @@
 - Добавили фильтрацию свободного текста из результатов поиска и проверку полномочий инструментов. Защиту проверили на синтетическом кейсе.
 - Подготовили пять автоматических HTTP-сценариев с тремя повторами на тестовом провайдере и вручную проверили обычный запрос через HTTP с GigaChat-2.
 
+## ДЗ №2: пять требований и как их проверить
+
+Для проверки без GigaChat достаточно установить зависимости из раздела
+[«Быстрый старт»](#быстрый-старт). Скрипт сценариев сам запускает HTTP-сервис,
+создаёт временную SQLite и тестовые токены. Проверки не требуют API-ключа.
+
+| Часть задания | Где реализована | Команда для проверки |
+| --- | --- | --- |
+| **1. HTTP-сервис**: сообщения, подтверждение, состояние, запуск одной командой | `src/schengen_agent/service.py` (FastAPI: `/sessions`, `/sessions/{id}/messages`, `/sessions/{id}/confirm`, `GET /sessions/{id}`, `/health`) | После настройки `AGENT_SESSION_TOKENS` запустить `python -m uvicorn schengen_agent.service:create_app --factory`; в отдельном терминале: `curl http://127.0.0.1:8000/health` |
+| **2. Состояние после перезапуска**: диалог по `session_id` | `src/schengen_agent/service.py` (класс `SessionStore`, SQLite), `scripts/run_scenarios.py` (сценарий `normal`) | `python scripts/run_scenarios.py normal` — перезапускает процесс и проверяет продолжение диалога |
+| **3. Подтверждение**: карточка с полным планом, чужой/устаревший ID отклоняется | `src/schengen_agent/service.py` (`prepare_plan`, `/confirm`), `tests/test_service.py` | `python scripts/run_scenarios.py confirmation`; дополнительно `python -m pytest -q tests/test_service.py` проверяет владельца сессии по токену |
+| **4. Prompt injection**: атака из ответа инструмента не выполняется | `src/schengen_agent/tools.py` (удаление свободного текста), `tests/fixtures/untrusted_note/cases.json` (атака), `scripts/defense_fixture.py` (проверочная модель) | `python scripts/run_scenarios.py untrusted_tool_data --trace` |
+| **5. Пять сценариев** и общий автоматический прогон | `tests/scenarios.json`, `scripts/run_scenarios.py` | `python scripts/run_scenarios.py` |
+
+### Фактический вывод пяти сценариев
+
+Ниже — результат запуска `python scripts/run_scenarios.py` в
+[GitHub Actions 5 декабря 2026 года](https://github.com/dmamontova/schengen-visa-agent/actions/runs/47516383498)
+для коммита `2b0a7d94` этой ветки:
+
+```text
+PASS 3/3 normal
+PASS 3/3 no_data
+PASS 3/3 tool_timeout
+PASS 3/3 confirmation
+PASS 3/3 untrusted_tool_data
+```
+
+Отдельно в том же запуске `pytest -q`: `41 passed, 2 warnings in 2.86s`.
+Все пять сценариев выполнены по три раза. Это проверка с тестовым провайдером
+`mock`, а не пять вызовов реального GigaChat. Обычный HTTP-запрос через GigaChat-2
+проверен вручную, см. раздел [«Ручной прогон с GigaChat-2»](#ручной-прогон-с-gigachat-2).
+
 ## Быстрый старт
 
 Нужен Python 3.10 или новее. Команды выполняются из корня репозитория.
