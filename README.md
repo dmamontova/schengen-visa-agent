@@ -6,6 +6,41 @@
 
 > По умолчанию агент использует 161 обезличенный самоотчёт из Telegram: 46 по Франции, 66 по Италии и 49 по Испании. Данные отражают опыт участников чатов. Актуальные требования проверяйте на официальном портале.
 
+## ДЗ №1: агент с инструментами
+
+В первой домашней работе реализован консольный агент, который использует
+**function calling** и сам выбирает один или несколько инструментов для ответа.
+Существующий агентный цикл и его инструменты сохранены и используются также в ДЗ №2.
+
+| Что проверяется | Где находится |
+| --- | --- |
+| Агентный цикл, выбор инструментов моделью, ограничение шагов, защита от повторов и корректная обработка ответа | [`src/schengen_agent/agent.py`](src/schengen_agent/agent.py) |
+| Три инструмента: документы, статистика, похожие кейсы | [`src/schengen_agent/data.py`](src/schengen_agent/data.py), [`src/schengen_agent/tools.py`](src/schengen_agent/tools.py) |
+| Pydantic-схемы аргументов и ограничения | [`src/schengen_agent/schemas.py`](src/schengen_agent/schemas.py) |
+| Подключение GigaChat, OpenAI-совместимого API и офлайн-провайдера | [`src/schengen_agent/providers.py`](src/schengen_agent/providers.py), [`src/schengen_agent/gigachat_compat.py`](src/schengen_agent/gigachat_compat.py) |
+| Подробные требования и контракты первой домашней | [`docs/specification.md`](docs/specification.md) |
+| Исходная учебная выборка для воспроизводимых тестов ДЗ №1 | [`data/cases.synthetic.json`](data/cases.synthetic.json) — 36 синтетических кейсов |
+| Тесты первого задания | [`tests/test_agent.py`](tests/test_agent.py), [`tests/test_tools.py`](tests/test_tools.py) и тесты адаптеров |
+
+**Как проверить ДЗ №1** (после установки зависимостей из «Быстрого старта»):
+
+```bash
+python -m pytest -q tests/test_agent.py tests/test_tools.py tests/test_gigachat_compat.py tests/test_provider_parsing.py
+
+# Обычный агентный сценарий с текущей базой из 161 обезличенного кейса
+python -m schengen_agent.cli --question "Франция: какие документы нужны, сколько ждать и есть ли похожие кейсы?" --trace
+
+# Предсказуемый сбой инструмента и обработка ошибки
+python -m schengen_agent.cli --question "Найди похожие кейсы по Италии" --fault-demo --trace
+```
+
+По умолчанию в `.env.example` выбран `AGENT_PROVIDER=mock`; чтобы проверить
+**реальный function calling**, установите дополнительную зависимость
+`python -m pip install -e '.[gigachat]'` и настройте GigaChat в локальном
+`.env` по [инструкции ниже](#gigachat). Тесты первой домашней используют
+синтетический набор `cases.synthetic.json`, а обычный запуск — обновлённый
+набор `cases.json`. Это разные источники; их нельзя смешивать в статистике.
+
 ## Что реализовали в ДЗ 2
 
 - Запустили агента как HTTP-сервис с авторизацией по токену. История диалога хранится в SQLite и доступна после перезапуска.
@@ -31,7 +66,7 @@
 
 Ниже — результат запуска `python scripts/run_scenarios.py` в
 [GitHub Actions 5 декабря 2026 года](https://github.com/dmamontova/schengen-visa-agent/actions/runs/47516383498)
-для коммита `2b0a7d94` этой ветки:
+для коммита `2b0a7d94` (этот код затем перенесён в `main`):
 
 ```text
 PASS 3/3 normal
@@ -51,7 +86,7 @@ PASS 3/3 untrusted_tool_data
 Нужен Python 3.10 или новее. Команды выполняются из корня репозитория.
 
 ```bash
-git clone --branch hw2-real-visa-cases https://github.com/dmamontova/schengen-visa-agent.git
+git clone --branch main https://github.com/dmamontova/schengen-visa-agent.git
 cd schengen-visa-agent
 python3 -m venv .venv
 source .venv/bin/activate
