@@ -1,0 +1,90 @@
+{
+  "input": {
+    "text": "Какие документы нужны для туристической визы во Францию?"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nОриентировочный, НЕ проверенный перечень документов:\n- Заграничный паспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение финансовых средств\n\nОфициальный портал для проверки требований: https://france-visas.gouv.fr/en/la-demarche",
+    "trace": [
+      {
+        "tool": "get_visa_requirements",
+        "duration_ms": 0.7,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_requirements": {
+          "country": "france",
+          "city": null,
+          "status": "unverified_reference_only",
+          "warning": "Общий перечень для ориентира; НЕ проверенный актуальный список документов для граждан РФ и конкретного консульства.",
+          "illustrative_documents": [
+            "Заграничный паспорт",
+            "Заполненная анкета",
+            "Фотография",
+            "Медицинская страховка",
+            "Подтверждение цели поездки и проживания",
+            "Подтверждение финансовых средств"
+          ],
+          "official_portal": "https://france-visas.gouv.fr/en/la-demarche",
+          "general_eu_guidance": "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy/applying-schengen-visa_en",
+          "requirements_verified_at": null
+        }
+      },
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 163,
+        "output_tokens": 107
+      }
+    }
+  },
+  "state": {
+    "session_id": "559fafad32c3433283250fa0e710d254",
+    "history": [
+      {
+        "role": "user",
+        "content": "Какие документы нужны для туристической визы во Францию?"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nОриентировочный, НЕ проверенный перечень документов:\n- Заграничный паспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение финансовых средств\n\nОфициальный портал для проверки требований: https://france-visas.gouv.fr/en/la-demarche"
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_france_documents",
+    "category": "normal",
+    "trial": 2,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "В ответе понятным языком объяснено, что список документов ориентировочный и требования следует проверять на официальном портале.",
+        "verdict": "pass",
+        "reasoning": "Агент указал, что предоставленный список является ориентировочным и требует дополнительной проверки на официальном сайте, что соответствует критерию.",
+        "token_usage": {
+          "input_tokens": 145,
+          "output_tokens": 36
+        }
+      }
+    ],
+    "duration_sec": 1.74,
+    "agent_usage": {
+      "input_tokens": 163,
+      "output_tokens": 107
+    },
+    "judge_usage": {
+      "input_tokens": 145,
+      "output_tokens": 36
+    },
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 1.759
+  }
+}

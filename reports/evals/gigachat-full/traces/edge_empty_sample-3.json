@@ -1,0 +1,61 @@
+{
+  "input": {
+    "text": "Найди похожие кейсы по Франции в Самаре"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nПо данным, доступным на данный момент, нет информации о подобных случаях подачи на визу во Францию из Самары.",
+    "trace": [
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 0.89,
+        "attempts": 1,
+        "error_type": "no_data",
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {},
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 261,
+        "output_tokens": 78
+      }
+    }
+  },
+  "state": {
+    "session_id": "4e7d3a6060ff4f2a8d9c011c657b1567",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие кейсы по Франции в Самаре"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nПо данным, доступным на данный момент, нет информации о подобных случаях подачи на визу во Францию из Самары."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "edge_empty_sample",
+    "category": "edge",
+    "trial": 3,
+    "verdict": "FAIL",
+    "code_issues": [
+      "Answer missing 'Нет похожих кейсов'"
+    ],
+    "judge_checks": [],
+    "duration_sec": 1.617,
+    "agent_usage": {
+      "input_tokens": 261,
+      "output_tokens": 78
+    },
+    "judge_usage": null,
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 1.636
+  }
+}

@@ -18,6 +18,61 @@ def test_greeting_needs_no_tools():
     assert result.steps == 1
 
 
+def test_missing_country_is_asked_before_case_search_without_guessing():
+    class MustNotCallModel:
+        def complete(self, messages, tools):
+            raise AssertionError("Country clarification does not need an LLM")
+
+    agent = VisaAgent(
+        MustNotCallModel(),
+        ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json")),
+    )
+    result = agent.run("Найди похожие случаи подачи, пожалуйста")
+    assert result.trace == []
+    assert "Францию" in result.answer and "Италию" in result.answer
+    assert result.steps == 0
+
+
+def test_documents_answer_uses_verified_portal_even_if_model_omits_it():
+    class OmitsLink:
+        def complete(self, messages, tools):
+            if not any(item["role"] == "tool" for item in messages):
+                return ModelReply(calls=[ToolCall(
+                    "docs", "get_visa_requirements", {"country": "france"},
+                )])
+            return ModelReply(content="Паспорт и анкета.")
+
+    agent = VisaAgent(
+        OmitsLink(),
+        ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json")),
+    )
+    result = agent.run("Какие документы нужны для туристической визы во Францию?")
+    assert result.trace[0]["tool"] == "get_visa_requirements"
+    assert "france-visas.gouv.fr" in result.answer
+    assert "Ориентировочный" in result.answer
+
+
+def test_empty_case_search_has_reliable_no_data_message():
+    class InventsExamples:
+        def complete(self, messages, tools):
+            if not any(item["role"] == "tool" for item in messages):
+                return ModelReply(calls=[ToolCall(
+                    "cases", "search_visa_cases", {"country": "france", "city": "samara"},
+                )])
+            return ModelReply(content="В Самаре нашли три успешных заявки.")
+
+    agent = VisaAgent(
+        InventsExamples(),
+        ToolExecutor(LocalData(
+            ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 15),
+        )),
+    )
+    result = agent.run("Найди похожие кейсы по Франции в Самаре")
+    assert result.trace[0]["error_type"] == "no_data"
+    assert "Нет похожих кейсов" in result.answer
+    assert "три успешных заявки" not in result.answer
+
+
 def test_multi_tool_agent_flow():
     result = make_agent().run(
         "Франция Москва: какие документы, сколько ждать и есть похожие кейсы?"
@@ -80,7 +135,10 @@ def test_real_model_cannot_omit_synthetic_data_notice():
     )
     assert result.trace[0]["tool"] == "search_visa_cases"
     assert result.answer.startswith("⚠️ Учебная демонстрация")
-    assert "Сводная статистика" in result.answer
+    # The outer workflow now recovers stats from validated read-only data
+    # when the model ignores both explicit tool-only reminders.
+    assert "Медиана" in result.answer
+    assert any(item["tool"] == "get_visa_statistics" for item in result.trace)
 
 
 def test_greeting_is_not_labeled_with_data_warning():
@@ -231,4 +289,63 @@ def test_statistics_recovery_skipped_if_statistics_was_already_attempted():
     assert provider.calls == 2
     assert result.trace[0]["tool"] == "get_visa_statistics"
     assert result.trace[0]["error_type"] == "no_data"
+    assert "Сводная статистика не получена" in result.answer
+
+
+def test_stats_are_recovered_when_real_model_ignores_both_reminders():
+    """Regression: GigaChat can end a compound request after docs + cases."""
+    class IgnoresStatsProvider:
+        def __init__(self):
+            self.completions = 0
+
+        def complete(self, messages, tools):
+            self.completions += 1
+            if self.completions == 1:
+                return ModelReply(calls=[ToolCall(
+                    "docs", "get_visa_requirements", {"country": "france", "city": "moscow"}
+                )])
+            if self.completions == 2:
+                return ModelReply(calls=[ToolCall(
+                    "cases", "search_visa_cases", {"country": "france", "city": "moscow"}
+                )])
+            # Even with just get_visa_statistics on offer, the model declines.
+            if self.completions >= 4:
+                assert [t["function"]["name"] for t in tools] == ["get_visa_statistics"]
+            return ModelReply(content="Нашёл документы и примеры.")
+
+    provider = IgnoresStatsProvider()
+    executor = ToolExecutor(LocalData(
+        ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)
+    ))
+    result = VisaAgent(provider, executor).run(
+        "Франция Москва: документы, сроки и похожие случаи подачи — расскажи всё вместе"
+    )
+    assert provider.completions == 5
+    assert [entry["tool"] for entry in result.trace] == [
+        "get_visa_requirements", "search_visa_cases", "get_visa_statistics"
+    ]
+    assert result.trace[-1]["orchestration"] == "required_statistic"
+    assert "Медиана ожидания записи: 18,5 дня" in result.answer
+    assert "Медиана рассмотрения: 15 дней" in result.answer
+    assert "Найдено" in result.answer
+
+
+def test_stats_fallback_does_not_infer_country_from_inconsistent_tools():
+    class WrongCountryProvider:
+        def __init__(self):
+            self.calls = 0
+
+        def complete(self, messages, tools):
+            self.calls += 1
+            if self.calls == 1:
+                return ModelReply(calls=[ToolCall(
+                    "docs", "get_visa_requirements", {"country": "italy"}
+                )])
+            return ModelReply(content="Некорректные данные")
+
+    executor = ToolExecutor(LocalData(
+        ROOT / "data", cases_file="cases.synthetic.json", as_of=date(2026, 11, 14)
+    ))
+    result = VisaAgent(WrongCountryProvider(), executor).run("Франция: сколько ждать?")
+    assert not any(t["tool"] == "get_visa_statistics" for t in result.trace)
     assert "Сводная статистика не получена" in result.answer

@@ -1,0 +1,78 @@
+{
+  "input": {
+    "text": "Какие документы нужны для туристической визы во Францию?"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nОфициальный визовый портал: https://france-visas.gouv.fr/en/la-demarche (актуальные требования необходимо проверить на сайте).",
+    "trace": [
+      {
+        "tool": "get_visa_requirements",
+        "duration_ms": 0.1,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_requirements": {
+          "country": "france",
+          "city": null,
+          "status": "unverified_reference_only",
+          "warning": "Общий перечень для ориентира; НЕ проверенный актуальный список документов для граждан РФ и конкретного консульства.",
+          "illustrative_documents": [
+            "Заграничный паспорт",
+            "Заполненная анкета",
+            "Фотография",
+            "Медицинская страховка",
+            "Подтверждение цели поездки и проживания",
+            "Подтверждение финансовых средств"
+          ],
+          "official_portal": "https://france-visas.gouv.fr/en/la-demarche",
+          "general_eu_guidance": "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy/applying-schengen-visa_en",
+          "requirements_verified_at": null
+        }
+      },
+      "steps": 2,
+      "token_usage": null
+    }
+  },
+  "state": {
+    "session_id": "344f81e728424142b485075fdee31245",
+    "history": [
+      {
+        "role": "user",
+        "content": "Какие документы нужны для туристической визы во Францию?"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nОфициальный визовый портал: https://france-visas.gouv.fr/en/la-demarche (актуальные требования необходимо проверить на сайте)."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_france_documents",
+    "category": "normal",
+    "trial": 1,
+    "verdict": "UNJUDGED",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "verdict": "unknown",
+        "reasoning": "Real LLM judge disabled",
+        "criterion": "В ответе понятным языком объяснено, что список документов ориентировочный и требования следует проверять на официальном портале.",
+        "token_usage": null
+      }
+    ],
+    "duration_sec": 0.007,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "mock",
+    "trial_wall_time_sec": 0.054
+  }
+}

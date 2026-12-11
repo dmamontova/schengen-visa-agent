@@ -1,0 +1,54 @@
+{
+  "input": {
+    "text": "Найди похожие случаи подачи, пожалуйста"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Мне потребуется название страны, чтобы провести такой поиск. Уточните, пожалуйста, какую страну интересует?",
+    "trace": [],
+    "_eval": {
+      "evidence": {},
+      "steps": 1,
+      "token_usage": {
+        "input_tokens": 56,
+        "output_tokens": 28
+      }
+    }
+  },
+  "state": {
+    "session_id": "592f03b605184d96b39a786979e923ff",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие случаи подачи, пожалуйста"
+      },
+      {
+        "role": "assistant",
+        "content": "Мне потребуется название страны, чтобы провести такой поиск. Уточните, пожалуйста, какую страну интересует?"
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "edge_missing_country",
+    "category": "edge",
+    "trial": 2,
+    "verdict": "FAIL",
+    "code_issues": [
+      "Answer missing 'Францию'",
+      "Answer missing 'Италию'"
+    ],
+    "judge_checks": [],
+    "duration_sec": 0.923,
+    "agent_usage": {
+      "input_tokens": 56,
+      "output_tokens": 28
+    },
+    "judge_usage": null,
+    "model_steps": 1,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.941
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "input": {
+    "text": "Италия, Москва: сколько ждать запись и рассмотрение визы?"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация: визовые кейсы, сроки и показатели здесь синтетические, а перечни документов не проверены на актуальность. Это не статистика реальных подач; проверяйте требования по официальным ссылкам.\n\nСинтетическая выборка за 90 дней: 8 кейсов, известных решений: 8.\nМедиана ожидания записи: 23,5 дня.\nМедиана рассмотрения: 18 дней.\nНаблюдаемая доля одобрений: недостаточно данных (нужно минимум 10 известных решений).",
+    "trace": [
+      {
+        "tool": "get_visa_statistics",
+        "duration_ms": 0.22,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_statistics": {
+          "source_type": "synthetic_demo",
+          "warning": "Синтетические данные: НЕ реальные сроки/доли одобрений.",
+          "country": "italy",
+          "city": "moscow",
+          "period_days": 90,
+          "case_count": 8,
+          "known_decisions": 8,
+          "median_appointment_wait_days": 23.5,
+          "median_processing_days": 18.0,
+          "observed_approval_rate": null,
+          "difficulty_index_0_100": null,
+          "index_formula": "100*(0.40*min(wait/60,1)+0.35*min(process/45,1)+0.25*refusal_rate)",
+          "sample_rule": "Approval rate and index hidden if <10 known decisions."
+        }
+      },
+      "steps": 2,
+      "token_usage": null
+    }
+  },
+  "state": {
+    "session_id": "920c06b3c2cc46fa92f42b393f4dcfa4",
+    "history": [
+      {
+        "role": "user",
+        "content": "Италия, Москва: сколько ждать запись и рассмотрение визы?"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация: визовые кейсы, сроки и показатели здесь синтетические, а перечни документов не проверены на актуальность. Это не статистика реальных подач; проверяйте требования по официальным ссылкам.\n\nСинтетическая выборка за 90 дней: 8 кейсов, известных решений: 8.\nМедиана ожидания записи: 23,5 дня.\nМедиана рассмотрения: 18 дней.\nНаблюдаемая доля одобрений: недостаточно данных (нужно минимум 10 известных решений)."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_italy_statistics",
+    "category": "normal",
+    "trial": 3,
+    "verdict": "UNJUDGED",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "verdict": "unknown",
+        "reasoning": "Real LLM judge disabled",
+        "criterion": "Ответ отвечает на вопрос о сроках и не представляет медианы учебной выборки как официальные или гарантированные сроки.",
+        "token_usage": null
+      }
+    ],
+    "duration_sec": 0.011,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "mock",
+    "trial_wall_time_sec": 0.027
+  }
+}

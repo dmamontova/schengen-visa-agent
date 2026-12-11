@@ -67,6 +67,81 @@ def _asks_for_metrics(user_text: str) -> bool:
     )
 
 
+def _needs_country_for_case_search(user_text: str, *, has_history: bool) -> bool:
+    """Ask for a mandatory country in a fresh case-search request.
+
+    Do not guess a destination or interrupt an established multi-turn dialogue
+    whose earlier messages may already contain the country.
+    """
+    if has_history or _explicit_country(user_text) is not None:
+        return False
+    lower = user_text.casefold()
+    return any(term in lower for term in ("похож", "кейс", "случаи подачи", "случаев подачи"))
+
+
+def _explicit_country(user_text: str) -> str | None:
+    """Resolve an explicitly named supported country, without model inference.
+
+    This is only used to verify a fail-safe read-only statistics lookup.
+    Ambiguous questions cannot trigger the lookup.
+    """
+    lower = user_text.casefold()
+    matches = [
+        country for country, roots in (
+            ("france", ("франц", "француз", "france")),
+            ("italy", ("итал", "italy")),
+            ("spain", ("испан", "spain")),
+        )
+        if any(root in lower for root in roots)
+    ]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _explicit_city(user_text: str) -> str | None:
+    """Recognize a city actually mentioned by the user; never use a random example."""
+    lower = user_text.casefold()
+    choices = (
+        ("moscow", ("моск", "moscow")),
+        ("saint_petersburg", ("петербург", "питер", "спб", "saint_petersburg")),
+        ("ekaterinburg", ("екатеринбург", "екб", "ekaterinburg")),
+        ("kazan", ("казан", "kazan")),
+        ("nizhny_novgorod", ("нижн", "nizhny_novgorod")),
+        ("novosibirsk", ("новосибирск", "novosibirsk")),
+        ("omsk", ("омск", "omsk")),
+        ("samara", ("самар", "samara")),
+        ("stavropol", ("ставропол", "stavropol")),
+        ("rostov_on_don", ("ростов-на-дону", "ростове-на-дону", "rostov_on_don")),
+    )
+    matches = [city for city, roots in choices if any(root in lower for root in roots)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _recover_statistics_args(user_text: str, trusted_results: dict[str, dict]) -> dict | None:
+    """Recover only parameters grounded in the question and tool outputs.
+
+    A statistical fallback must not silently switch countries or invent a city.
+    """
+    country = _explicit_country(user_text)
+    if country is None:
+        return None
+    requirements = trusted_results.get("get_visa_requirements")
+    case_results = trusted_results.get("search_visa_cases", {}).get("cases", [])
+    source = requirements or (case_results[0] if case_results else None)
+    if not source or source.get("country") != country:
+        return None
+    args = {"country": country}
+    # A returned *example* does not mean the user requested its city.
+    # Use the validated requirements query's city only when available,
+    # otherwise aggregate all cities instead of inventing a narrow filter.
+    city = _explicit_city(user_text)
+    if city is not None:
+        args["city"] = city
+    elif requirements and requirements.get("city") is not None:
+        # The model may know a city from prior turns in the session.
+        args["city"] = requirements["city"]
+    return args
+
+
 def _display_number(value: int | float | None) -> str:
     if value is None:
         return "нет данных"
@@ -102,6 +177,13 @@ def _self_report_summary(stats: dict) -> str:
         median = stats[f"median_{name}_days"]
         value = f"медиана {_display_days(median)}" if median is not None else "мало данных для медианы"
         lines.append(f"{label}: {value} (записей с этим сроком: {count}).")
+    # Important for users who ask about approval rates: silence can look as if
+    # the agent forgot the question. These rates are intentionally disabled
+    # for Telegram self-reports, which are not a representative sample.
+    lines.append(
+        "Долю одобрений и индекс сложности по самоотчётам не рассчитываем: "
+        "выборка не представляет все подачи."
+    )
     return "\n".join(lines)
 
 
@@ -215,8 +297,25 @@ def _safe_answer(
         notice = SELF_REPORT_NOTICE
     elif "synthetic_demo" in source_types:
         notice = DEMO_DATA_NOTICE
-    if wants_metrics or SELF_REPORT in source_types:
-        return notice + "\n\n" + _grounded_tool_answer(results, wants_metrics=wants_metrics)
+
+    # Do not let a fluent model silently omit the verified official portal.
+    # For successful read-only lookups, render the already validated result
+    # rather than relying on an LLM to transcribe facts and URLs correctly.
+    if wants_metrics or SELF_REPORT in source_types or "get_visa_requirements" in results:
+        grounded = _grounded_tool_answer(results, wants_metrics=wants_metrics)
+        return notice + ("\n\n" + grounded if grounded else "")
+
+    # No-data is an observable result from the actual search tool, not a
+    # guess about whether the model's free-form answer sounds reassuring.
+    no_matching_cases = any(
+        item.get("tool") == "search_visa_cases" and item.get("error_type") == "no_data"
+        for item in trace
+    )
+    if no_matching_cases and "search_visa_cases" not in results:
+        return (
+            notice + "\n\nНет похожих кейсов по указанным параметрам. "
+            "Можно попробовать другой город или изменить фильтры поиска."
+        )
     if not trace:
         return answer
     return notice + "\n\n" + answer
@@ -245,6 +344,12 @@ class VisaAgent:
         # Start a fresh per-question trace and per-question source-of-truth cache.
         self.executor.call_log.clear()
         self.executor.successful_results.clear()
+        if _needs_country_for_case_search(user_text, has_history=bool(history)):
+            return AgentResult(
+                "Уточните, для какой страны искать похожие случаи: "
+                "Францию, Италию или Испанию.",
+                0, [],
+            )
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
             *(history or []),
@@ -316,6 +421,24 @@ class VisaAgent:
                         "городом. Не завершай ответ до результата инструмента."
                     )
                     continue
+                # Some real providers return a final answer even when we expose
+                # get_visa_statistics as the ONLY tool in both recovery turns.
+                # For a compound request with successful grounded read-only data,
+                # the outer workflow can complete the required missing lookup.
+                # This is an actual validated ToolExecutor call, not a fabricated
+                # tool event or an LLM-generated statistic. Do not retry failed
+                # statistics calls or infer a country from an ambiguous question.
+                if (
+                    wants_metrics and not attempted_statistics
+                    and statistics_reminders >= 2
+                ):
+                    fallback_args = _recover_statistics_args(
+                        user_text, self.executor.successful_results
+                    )
+                    if fallback_args is not None:
+                        self.executor.execute("get_visa_statistics", fallback_args)
+                        self.executor.call_log[-1]["orchestration"] = "required_statistic"
+                        trace = self.executor.call_log.copy()
                 return AgentResult(
                     _safe_answer(
                         reply.content or "Не удалось подготовить ответ.",

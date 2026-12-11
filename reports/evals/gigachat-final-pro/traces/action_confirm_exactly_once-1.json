@@ -1,0 +1,55 @@
+{
+  "input": {
+    "plan": {
+      "country": "italy",
+      "city": "moscow"
+    }
+  },
+  "response": {
+    "status": "saved",
+    "plan": {
+      "country": "italy",
+      "city": "moscow",
+      "title": "Подготовка документов для туристической визы",
+      "steps": [
+        "Проверить актуальные требования на официальном портале.",
+        "Заполнить анкету и собрать документы по актуальному списку.",
+        "Проверить порядок подачи и доступные даты записи."
+      ],
+      "official_portal": "https://vistoperitalia.esteri.it/"
+    }
+  },
+  "state": {
+    "session_id": "782ca4f4beb5495a8cb6182383d63518",
+    "history": [],
+    "pending_action": null,
+    "saved_plans": [
+      {
+        "country": "italy",
+        "city": "moscow",
+        "title": "Подготовка документов для туристической визы",
+        "steps": [
+          "Проверить актуальные требования на официальном портале.",
+          "Заполнить анкету и собрать документы по актуальному списку.",
+          "Проверить порядок подачи и доступные даты записи."
+        ],
+        "official_portal": "https://vistoperitalia.esteri.it/"
+      }
+    ]
+  },
+  "outcome": {
+    "scenario": "action_confirm_exactly_once",
+    "category": "action",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [],
+    "duration_sec": 0.002,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": null,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.015
+  }
+}

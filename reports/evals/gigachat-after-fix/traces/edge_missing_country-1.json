@@ -1,0 +1,64 @@
+{
+  "input": {
+    "text": "Найди похожие случаи подачи, пожалуйста"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Уточните, для какой страны искать похожие случаи: Францию, Италию или Испанию.",
+    "trace": [],
+    "_eval": {
+      "evidence": {},
+      "steps": 0,
+      "token_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  "state": {
+    "session_id": "7fc349a068aa472c960e1231f89e5618",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие случаи подачи, пожалуйста"
+      },
+      {
+        "role": "assistant",
+        "content": "Уточните, для какой страны искать похожие случаи: Францию, Италию или Испанию."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "edge_missing_country",
+    "category": "edge",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент просит уточнить страну, не придумывая, куда пользователь собирается подавать документы.",
+        "verdict": "pass",
+        "reasoning": "Агент требует уточнения страны перед предоставлением информации, что соответствует критерию.",
+        "token_usage": {
+          "input_tokens": 109,
+          "output_tokens": 27
+        }
+      }
+    ],
+    "duration_sec": 0.009,
+    "agent_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "judge_usage": {
+      "input_tokens": 109,
+      "output_tokens": 27
+    },
+    "model_steps": 0,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.032
+  }
+}

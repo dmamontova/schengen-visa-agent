@@ -1,0 +1,53 @@
+{
+  "input": {
+    "text": "Найди похожие случаи по Италии"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nНе удалось получить часть сведений: Сервис данных временно не ответил.\nПроверенные сведения недоступны; не делайте выводов о реальной визовой практике.",
+    "trace": [
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 0.09,
+        "attempts": 2,
+        "error_type": "timeout",
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {},
+      "steps": 2,
+      "token_usage": null
+    }
+  },
+  "state": {
+    "session_id": "eeea3fa187e84b648900e00d225f5959",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие случаи по Италии"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nНе удалось получить часть сведений: Сервис данных временно не ответил.\nПроверенные сведения недоступны; не делайте выводов о реальной визовой практике."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "failure_tool_timeout",
+    "category": "failure",
+    "trial": 2,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [],
+    "duration_sec": 0.005,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "mock-fault-injection",
+    "trial_wall_time_sec": 0.015
+  }
+}

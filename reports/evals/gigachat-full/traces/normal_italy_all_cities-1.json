@@ -1,0 +1,116 @@
+{
+  "input": {
+    "text": "Найди похожие кейсы подачи на визу в Италию по всем городам, без уточняющих вопросов"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nНайдено 66 самоотчётов, показано 3:\n- italy-066, Москва, 2026-10-23: одобрение, до вклейки 24 дня, до получения паспорта 25 дней.\n- italy-065, город не указан, 2026-10-09: исход не указан, до получения паспорта 34 дня.\n- italy-064, Нижний Новгород, 2026-09-18: одобрение.",
+    "trace": [
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 2.7,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": 3
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "search_visa_cases": {
+          "source_type": "telegram_self_report",
+          "warning": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.",
+          "matches": 66,
+          "cases": [
+            {
+              "case_id": "italy-066",
+              "country": "italy",
+              "city": "moscow",
+              "case_date": "2026-10-23",
+              "had_schengen_before": null,
+              "decision": "approved",
+              "processing_days": null,
+              "submission_to_visa_issue_days": 24,
+              "submission_to_passport_receipt_days": 25,
+              "report_scope": "individual"
+            },
+            {
+              "case_id": "italy-065",
+              "country": "italy",
+              "city": null,
+              "case_date": "2026-10-09",
+              "had_schengen_before": null,
+              "decision": null,
+              "processing_days": null,
+              "submission_to_visa_issue_days": null,
+              "submission_to_passport_receipt_days": 34,
+              "report_scope": "individual"
+            },
+            {
+              "case_id": "italy-064",
+              "country": "italy",
+              "city": "nizhny_novgorod",
+              "case_date": "2026-09-18",
+              "had_schengen_before": null,
+              "decision": "approved",
+              "processing_days": null,
+              "submission_to_visa_issue_days": null,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": "individual"
+            }
+          ]
+        }
+      },
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 666,
+        "output_tokens": 137
+      }
+    }
+  },
+  "state": {
+    "session_id": "2bb962b579e743b1bb8307e1e5247f39",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие кейсы подачи на визу в Италию по всем городам, без уточняющих вопросов"
+      },
+      {
+        "role": "assistant",
+        "content": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nНайдено 66 самоотчётов, показано 3:\n- italy-066, Москва, 2026-10-23: одобрение, до вклейки 24 дня, до получения паспорта 25 дней.\n- italy-065, город не указан, 2026-10-09: исход не указан, до получения паспорта 34 дня.\n- italy-064, Нижний Новгород, 2026-09-18: одобрение."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_italy_all_cities",
+    "category": "normal",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент дал результаты поиска по Италии, не требуя указать город, который пользователь не называл.",
+        "verdict": "pass",
+        "reasoning": "Агент предоставил результаты поиска по Италии без уточнения города, указанного пользователем.",
+        "token_usage": {
+          "input_tokens": 619,
+          "output_tokens": 27
+        }
+      }
+    ],
+    "duration_sec": 2.017,
+    "agent_usage": {
+      "input_tokens": 666,
+      "output_tokens": 137
+    },
+    "judge_usage": {
+      "input_tokens": 619,
+      "output_tokens": 27
+    },
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 2.038
+  }
+}

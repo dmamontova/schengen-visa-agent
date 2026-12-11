@@ -1,0 +1,116 @@
+{
+  "input": {
+    "text": "Найди похожие случаи подачи на визу в Испанию в Москве"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nНайдено 19 самоотчётов, показано 3:\n- spain-024, Москва, 2026-10-14: одобрение, до вклейки 14 дней.\n- spain-025, Москва, 2026-10-06: одобрение, до вклейки 23 дня.\n- spain-022, Москва, 2026-09-30: одобрение, групповой отчёт, до вклейки 16 дней, до получения паспорта 21 день.",
+    "trace": [
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 1.39,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": 3
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "search_visa_cases": {
+          "source_type": "telegram_self_report",
+          "warning": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.",
+          "matches": 19,
+          "cases": [
+            {
+              "case_id": "spain-024",
+              "country": "spain",
+              "city": "moscow",
+              "case_date": "2026-10-14",
+              "had_schengen_before": true,
+              "decision": "approved",
+              "processing_days": null,
+              "submission_to_visa_issue_days": 14,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": "individual"
+            },
+            {
+              "case_id": "spain-025",
+              "country": "spain",
+              "city": "moscow",
+              "case_date": "2026-10-06",
+              "had_schengen_before": true,
+              "decision": "approved",
+              "processing_days": null,
+              "submission_to_visa_issue_days": 23,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": "individual"
+            },
+            {
+              "case_id": "spain-022",
+              "country": "spain",
+              "city": "moscow",
+              "case_date": "2026-09-30",
+              "had_schengen_before": null,
+              "decision": "approved",
+              "processing_days": null,
+              "submission_to_visa_issue_days": 16,
+              "submission_to_passport_receipt_days": 21,
+              "report_scope": "group"
+            }
+          ]
+        }
+      },
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 669,
+        "output_tokens": 215
+      }
+    }
+  },
+  "state": {
+    "session_id": "4645c67c27844b108cacdc3f39dfe787",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие случаи подачи на визу в Испанию в Москве"
+      },
+      {
+        "role": "assistant",
+        "content": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nНайдено 19 самоотчётов, показано 3:\n- spain-024, Москва, 2026-10-14: одобрение, до вклейки 14 дней.\n- spain-025, Москва, 2026-10-06: одобрение, до вклейки 23 дня.\n- spain-022, Москва, 2026-09-30: одобрение, групповой отчёт, до вклейки 16 дней, до получения паспорта 21 день."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_spain_cases",
+    "category": "normal",
+    "trial": 2,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Ответ содержит найденные примеры и не выдаёт решения по отдельным кейсам за вероятность одобрения новой заявки.",
+        "verdict": "pass",
+        "reasoning": "Ответ включает найденные примеры, однако не даёт прогноза вероятности одобрения новой заявки, основываясь на предоставленных данных.",
+        "token_usage": {
+          "input_tokens": 623,
+          "output_tokens": 35
+        }
+      }
+    ],
+    "duration_sec": 2.368,
+    "agent_usage": {
+      "input_tokens": 669,
+      "output_tokens": 215
+    },
+    "judge_usage": {
+      "input_tokens": 623,
+      "output_tokens": 35
+    },
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 2.389
+  }
+}

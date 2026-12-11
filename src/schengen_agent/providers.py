@@ -157,6 +157,7 @@ class OpenAIProvider:
         from openai import OpenAI
 
         self.model = model
+        self.token_usage = {"input_tokens": 0, "output_tokens": 0}
         self.generation_options = {"max_tokens": max_tokens} if max_tokens is not None else {}
         self.client = OpenAI(
             api_key=os.environ["OPENAI_API_KEY"],
@@ -182,13 +183,16 @@ class OpenAIProvider:
             if message["role"] == "tool":
                 clean.pop("name", None)
             normalized.append(clean)
+        request_options = {"tools": tools, "tool_choice": "auto"} if tools else {}
         response = self.client.chat.completions.create(
             model=self.model,
             messages=normalized,
-            tools=tools,
-            tool_choice="auto",
+            **request_options,
             **getattr(self, "generation_options", {}),
         )
+        if getattr(response, "usage", None):
+            self.token_usage["input_tokens"] += response.usage.prompt_tokens or 0
+            self.token_usage["output_tokens"] += response.usage.completion_tokens or 0
         msg = response.choices[0].message
         calls = [
             ToolCall(c.id, c.function.name, _parse_arguments(c.function.arguments))
@@ -204,6 +208,7 @@ class GigaChatProvider:
         from gigachat import GigaChat
 
         credentials = os.environ["GIGACHAT_CREDENTIALS"]
+        self.token_usage = {"input_tokens": 0, "output_tokens": 0}
         self.generation_options = {"max_tokens": max_tokens} if max_tokens is not None else {}
         # Never turn TLS verification off just to make the classroom demo work.
         self.client = GigaChat(
@@ -244,10 +249,15 @@ class GigaChatProvider:
             else:
                 converted.append(Messages(role=role, content=m.get("content") or ""))
         available = to_gigachat_functions(tools)
+        function_options = {"functions": available, "function_call": "auto"} if available else {}
         result = self.client.chat(Chat(
-            messages=converted, functions=available, function_call="auto",
+            messages=converted, **function_options,
             **getattr(self, "generation_options", {}),
         ))
+        usage = getattr(result, "usage", None)
+        if usage:
+            self.token_usage["input_tokens"] += getattr(usage, "prompt_tokens", 0) or 0
+            self.token_usage["output_tokens"] += getattr(usage, "completion_tokens", 0) or 0
         message = result.choices[0].message
         if message.function_call:
             call = message.function_call

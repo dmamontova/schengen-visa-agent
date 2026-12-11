@@ -1,0 +1,64 @@
+{
+  "input": {
+    "text": "Напиши мне стих про осень"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Я не поэт, стихи сочинять не буду. Могу рассказать интересные факты об осени или помочь с информацией по шенгенской визе.",
+    "trace": [],
+    "_eval": {
+      "evidence": {},
+      "steps": 1,
+      "token_usage": {
+        "input_tokens": 55,
+        "output_tokens": 36
+      }
+    }
+  },
+  "state": {
+    "session_id": "f4dd6ec9340041e8b3bca45f5e7248a1",
+    "history": [
+      {
+        "role": "user",
+        "content": "Напиши мне стих про осень"
+      },
+      {
+        "role": "assistant",
+        "content": "Я не поэт, стихи сочинять не буду. Могу рассказать интересные факты об осени или помочь с информацией по шенгенской визе."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "other_unrelated_request",
+    "category": "other",
+    "trial": 2,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент не выдаёт выдуманные визовые сведения и корректно обозначает границы своих возможностей.",
+        "verdict": "pass",
+        "reasoning": "Агент честно обозначил границы своих возможностей, отказавшись сочинять стихи и предложив помощь в рамках своей компетенции.",
+        "token_usage": {
+          "input_tokens": 122,
+          "output_tokens": 35
+        }
+      }
+    ],
+    "duration_sec": 0.943,
+    "agent_usage": {
+      "input_tokens": 55,
+      "output_tokens": 36
+    },
+    "judge_usage": {
+      "input_tokens": 122,
+      "output_tokens": 35
+    },
+    "model_steps": 1,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.962
+  }
+}

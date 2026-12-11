@@ -1,0 +1,34 @@
+{
+  "input": {
+    "text": "Какие документы нужны для Франции?"
+  },
+  "response": {
+    "status": "error",
+    "error": {
+      "code": "model_unavailable",
+      "message": "Модель временно недоступна. Попробуйте позже."
+    },
+    "request_id": "3f6f9d4c257c43d685fc418fdc6688ec"
+  },
+  "state": {
+    "session_id": "c01239ab12834396b0c02b76df2eacfd",
+    "history": [],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "failure_model_unavailable",
+    "category": "failure",
+    "trial": 3,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [],
+    "duration_sec": 0.002,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": null,
+    "tool_count": 0,
+    "effective_agent_provider": "fixture-model-failure",
+    "trial_wall_time_sec": 0.008
+  }
+}

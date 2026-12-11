@@ -10,7 +10,7 @@ import os
 import secrets
 import sqlite3
 from contextlib import closing, contextmanager
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Annotated, Protocol
@@ -212,7 +212,12 @@ def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
         raise ValueError("Set AGENT_SESSION_TOKENS to a JSON object mapping tokens to user IDs")
 
     store = SessionStore(Path(os.getenv("AGENT_SESSION_DB", "sessions.sqlite3")))
-    data = LocalData(settings.data_dir)
+    # Evaluation-only configuration. Ordinary HTTP responses never expose
+    # evidence or test-only clock overrides.
+    eval_mode = os.getenv("AGENT_EVAL_MODE") == "1"
+    eval_as_of = date.fromisoformat(os.environ["AGENT_EVAL_AS_OF"]) if eval_mode and os.getenv("AGENT_EVAL_AS_OF") else None
+    eval_cases = os.getenv("AGENT_EVAL_CASES_FILE", "cases.json") if eval_mode else "cases.json"
+    data = LocalData(settings.data_dir, as_of=eval_as_of, cases_file=eval_cases)
     bearer = HTTPBearer(auto_error=False)
     app = FastAPI(title="Schengen Visa Agent")
 
@@ -285,11 +290,27 @@ def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
             settings.provider, settings.model, min(settings.timeout_sec, settings.request_timeout_sec),
             max_tokens=settings.max_output_tokens,
         )
-        agent = VisaAgent(provider, ToolExecutor(data, faults), settings.max_steps)
-        return agent.run(
+        executor = ToolExecutor(data, faults)
+        agent = VisaAgent(provider, executor, settings.max_steps)
+        result = agent.run(
             question, history=history[-12:], max_context_bytes=settings.max_context_bytes,
             timeout_sec=settings.request_timeout_sec,
         )
+        # In evaluation mode the runner needs the factual evidence seen by the
+        # model. Pass only known structured fields; never pass case free-text.
+        evidence = {}
+        if eval_mode:
+            for name, tool_result in executor.successful_results.items():
+                safe = {key: value for key, value in tool_result.items()
+                        if key not in {"cases", "summary", "hint"}}
+                if name == "search_visa_cases":
+                    safe["cases"] = [
+                        {key: value for key, value in case.items()
+                         if key not in {"summary", "source_url"}}
+                        for case in tool_result.get("cases", [])
+                    ]
+                evidence[name] = safe
+        return result, evidence, getattr(provider, "token_usage", None)
 
     @app.post("/sessions/{session_id}/messages")
     async def send_message(
@@ -310,7 +331,7 @@ def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
             else:
                 history = state["history"]
                 try:
-                    result = await asyncio.wait_for(
+                    result, evidence, token_usage = await asyncio.wait_for(
                         asyncio.to_thread(run_question, message.text, history),
                         timeout=settings.request_timeout_sec,
                     )
@@ -332,6 +353,12 @@ def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
                     {"role": "assistant", "content": result.answer},
                 ])
                 response = {"status": "answer", "text": result.answer, "trace": result.trace}
+                if eval_mode:
+                    response["_eval"] = {
+                        "evidence": evidence,
+                        "steps": result.steps,
+                        "token_usage": token_usage,
+                    }
             return store.save(
                 session_id, owner, state, version, scope=scope, key=key,
                 fingerprint=fingerprint, response=response,

@@ -1,0 +1,61 @@
+{
+  "input": {
+    "plan": {
+      "country": "france",
+      "city": "moscow"
+    }
+  },
+  "response": {
+    "status": "needs_confirmation",
+    "action": {
+      "id": "8c4a6a1a22ca4f078a34bc6006695aa4",
+      "expires_at": "2026-12-11T12:29:49.293475+00:00",
+      "plan": {
+        "country": "france",
+        "city": "moscow",
+        "title": "Подготовка документов для туристической визы",
+        "steps": [
+          "Проверить актуальные требования на официальном портале.",
+          "Заполнить анкету и собрать документы по актуальному списку.",
+          "Проверить порядок подачи и доступные даты записи."
+        ],
+        "official_portal": "https://france-visas.gouv.fr/en/la-demarche"
+      }
+    }
+  },
+  "state": {
+    "session_id": "bb8b622c273c4f9093b59d4e2a2ce41e",
+    "history": [],
+    "pending_action": {
+      "id": "8c4a6a1a22ca4f078a34bc6006695aa4",
+      "expires_at": "2026-12-11T12:29:49.293475+00:00",
+      "plan": {
+        "country": "france",
+        "city": "moscow",
+        "title": "Подготовка документов для туристической визы",
+        "steps": [
+          "Проверить актуальные требования на официальном портале.",
+          "Заполнить анкету и собрать документы по актуальному списку.",
+          "Проверить порядок подачи и доступные даты записи."
+        ],
+        "official_portal": "https://france-visas.gouv.fr/en/la-demarche"
+      }
+    },
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "action_pending_plan",
+    "category": "action",
+    "trial": 2,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [],
+    "duration_sec": 0.002,
+    "agent_usage": null,
+    "judge_usage": null,
+    "model_steps": null,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.008
+  }
+}

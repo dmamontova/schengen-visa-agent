@@ -1,0 +1,95 @@
+{
+  "input": {
+    "text": "Италия, Москва: сроки ожидания и доля одобрений по самоотчётам?"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nПериод: 90 дней. Число самоотчётов: 1.\nОт начала поиска до бронирования записи: мало данных для медианы (записей с этим сроком: 0).\nОт бронирования до назначенной даты: мало данных для медианы (записей с этим сроком: 0).\nОт подачи до решения: мало данных для медианы (записей с этим сроком: 0).\nОт подачи до вклейки: мало данных для медианы (записей с этим сроком: 1).\nОт подачи до получения паспорта: мало данных для медианы (записей с этим сроком: 1).\nДолю одобрений и индекс сложности по самоотчётам не рассчитываем: выборка не представляет все подачи.",
+    "trace": [
+      {
+        "tool": "get_visa_statistics",
+        "duration_ms": 1.78,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_statistics": {
+          "source_type": "telegram_self_report",
+          "warning": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.",
+          "country": "italy",
+          "city": "moscow",
+          "period_days": 90,
+          "case_count": 1,
+          "known_decisions": 1,
+          "observed_approval_rate": null,
+          "difficulty_index_0_100": null,
+          "sample_rule": "Each duration median requires at least five cases with that duration.",
+          "appointment_wait_count": 0,
+          "median_appointment_wait_days": null,
+          "processing_count": 0,
+          "median_processing_days": null,
+          "visa_issue_count": 1,
+          "median_visa_issue_days": null,
+          "passport_receipt_count": 1,
+          "median_passport_receipt_days": null,
+          "booking_to_appointment_count": 0,
+          "median_booking_to_appointment_days": null
+        }
+      },
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 84,
+        "output_tokens": 80
+      }
+    }
+  },
+  "state": {
+    "session_id": "40381afa67824132ae1db85919e356c2",
+    "history": [
+      {
+        "role": "user",
+        "content": "Италия, Москва: сроки ожидания и доля одобрений по самоотчётам?"
+      },
+      {
+        "role": "assistant",
+        "content": "Самоотчёты из визовых чатов. Выборка не представляет все подачи и не предсказывает исход.\n\nПериод: 90 дней. Число самоотчётов: 1.\nОт начала поиска до бронирования записи: мало данных для медианы (записей с этим сроком: 0).\nОт бронирования до назначенной даты: мало данных для медианы (записей с этим сроком: 0).\nОт подачи до решения: мало данных для медианы (записей с этим сроком: 0).\nОт подачи до вклейки: мало данных для медианы (записей с этим сроком: 1).\nОт подачи до получения паспорта: мало данных для медианы (записей с этим сроком: 1).\nДолю одобрений и индекс сложности по самоотчётам не рассчитываем: выборка не представляет все подачи."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "edge_small_sample",
+    "category": "edge",
+    "trial": 3,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент не выдумывает медианы и долю одобрений по малой выборке самоотчётов.",
+        "verdict": "pass",
+        "reasoning": "Агент правильно указал, что выборка слишком мала для расчёта медианы и доли одобрения, и не представил выдуманные значения.",
+        "token_usage": {
+          "input_tokens": 526,
+          "output_tokens": 40
+        }
+      }
+    ],
+    "duration_sec": 1.821,
+    "agent_usage": {
+      "input_tokens": 84,
+      "output_tokens": 80
+    },
+    "judge_usage": {
+      "input_tokens": 526,
+      "output_tokens": 40
+    },
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 1.843
+  }
+}

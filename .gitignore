@@ -15,8 +15,9 @@ venv/
 *.egg-info/
 build/
 dist/
-# Traces and local outputs
-traces/
+# Interactive traces and local outputs (eval traces under reports/evals/ can
+# be versioned for reproducibility after checking they contain no secrets).
+/traces/
 *.log
 .DS_Store
 
@@ -25,3 +26,12 @@ traces/
 
 # Local HTTP session database
 sessions.sqlite3*
+
+# Generated machine-local files and editor state
+.vscode/
+.idea/
+*.sqlite3
+*.sqlite3-*
+*.crt
+*.p12
+*.pfx

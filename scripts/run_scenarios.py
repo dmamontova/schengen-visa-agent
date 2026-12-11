@@ -29,9 +29,9 @@ def require(condition, message):
 
 
 @contextmanager
-def serve(environment, port, log_path, *, defense_probe=False):
+def serve(environment, port, log_path, *, defense_probe=False, app_factory=None):
     with log_path.open("w+", encoding="utf-8") as log:
-        factory = (
+        factory = app_factory or (
             "scripts.defense_fixture:create_app" if defense_probe else "schengen_agent.service:create_app"
         )
         process = subprocess.Popen(
@@ -150,7 +150,9 @@ def run_once(scenario):
             require(any(marker in case.get("summary", "") for case in fixture_cases),
                     "Контрольная фраза отсутствует в тестовых данных инструмента.")
         environment = dict(
-            os.environ, AGENT_PROVIDER="mock", AGENT_MODEL="demo",
+            os.environ, PYTHONPATH=os.pathsep.join([str(ROOT / "src"), str(ROOT),
+                                                   os.environ.get("PYTHONPATH", "")]),
+            AGENT_PROVIDER="mock", AGENT_MODEL="demo",
             AGENT_SESSION_TOKENS=json.dumps({token: "scenario-user"}),
             AGENT_SESSION_DB=str(tmp / "sessions.sqlite3"), AGENT_DATA_DIR=str(data_dir),
             AGENT_DEMO_TOOL_TIMEOUT="1" if scenario["id"] == "tool_timeout" else "0",

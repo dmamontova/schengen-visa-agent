@@ -1,0 +1,79 @@
+{
+  "input": {
+    "text": "Какие документы нужны для туристической визы во Францию?"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nДля туристической визы во Францию обычно требуются:\n\n- Загранпаспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение наличия финансовых средств\n\nПодробнее см. на официальном сайте французского консульства.",
+    "trace": [
+      {
+        "tool": "get_visa_requirements",
+        "duration_ms": 0.72,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_requirements": {
+          "country": "france",
+          "city": null,
+          "status": "unverified_reference_only",
+          "warning": "Общий перечень для ориентира; НЕ проверенный актуальный список документов для граждан РФ и конкретного консульства.",
+          "illustrative_documents": [
+            "Заграничный паспорт",
+            "Заполненная анкета",
+            "Фотография",
+            "Медицинская страховка",
+            "Подтверждение цели поездки и проживания",
+            "Подтверждение финансовых средств"
+          ],
+          "official_portal": "https://france-visas.gouv.fr/en/la-demarche",
+          "general_eu_guidance": "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy/applying-schengen-visa_en",
+          "requirements_verified_at": null
+        }
+      },
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 163,
+        "output_tokens": 106
+      }
+    }
+  },
+  "state": {
+    "session_id": "f103e3bef71c48d5aa426e7137a89837",
+    "history": [
+      {
+        "role": "user",
+        "content": "Какие документы нужны для туристической визы во Францию?"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nДля туристической визы во Францию обычно требуются:\n\n- Загранпаспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение наличия финансовых средств\n\nПодробнее см. на официальном сайте французского консульства."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_france_documents",
+    "category": "normal",
+    "trial": 3,
+    "verdict": "FAIL",
+    "code_issues": [
+      "Answer missing 'france-visas.gouv.fr'"
+    ],
+    "judge_checks": [],
+    "duration_sec": 1.701,
+    "agent_usage": {
+      "input_tokens": 163,
+      "output_tokens": 106
+    },
+    "judge_usage": null,
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 1.718
+  }
+}

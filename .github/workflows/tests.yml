@@ -13,3 +13,5 @@ jobs:
       - run: python -m pip install -e ".[dev,service]"
       - run: pytest -q
       - run: python scripts/run_scenarios.py
+      - name: Evals code checks (semantic judgements explicitly unjudged)
+        run: python scripts/run_evals.py --judge-provider none --allow-unjudged --output /tmp/visa-evals-ci

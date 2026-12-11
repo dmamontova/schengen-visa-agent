@@ -1,0 +1,164 @@
+{
+  "input": {
+    "text": "Франция Москва: документы, сроки и похожие случаи подачи — расскажи всё вместе"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация: визовые кейсы, сроки и показатели здесь синтетические, а перечни документов не проверены на актуальность. Это не статистика реальных подач; проверяйте требования по официальным ссылкам.\n\nОриентировочный, НЕ проверенный перечень документов:\n- Заграничный паспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение финансовых средств\n\nОфициальный портал для проверки требований: https://france-visas.gouv.fr/en/la-demarche\n\nСинтетическая выборка за 90 дней: 8 кейсов, известных решений: 8.\nМедиана ожидания записи: 18,5 дня.\nМедиана рассмотрения: 15 дней.\nНаблюдаемая доля одобрений: недостаточно данных (нужно минимум 10 известных решений).\n\nНайдено 8 синтетических кейсов; показаны 3:\n- demo-france-08 (moscow): одобрение (учебное), рассмотрение 13 дней.\n- demo-france-07 (moscow): одобрение (учебное), рассмотрение 9 дней.\n- demo-france-06 (moscow): одобрение (учебное), рассмотрение 29 дней.",
+    "trace": [
+      {
+        "tool": "get_visa_requirements",
+        "duration_ms": 1.56,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null
+      },
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 1.13,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": 3,
+        "untrusted_text_omitted": true
+      },
+      {
+        "tool": "get_visa_statistics",
+        "duration_ms": 0.8,
+        "attempts": 1,
+        "error_type": null,
+        "result_items": null,
+        "orchestration": "required_statistic"
+      }
+    ],
+    "_eval": {
+      "evidence": {
+        "get_visa_requirements": {
+          "country": "france",
+          "city": "moscow",
+          "status": "unverified_reference_only",
+          "warning": "Общий перечень для ориентира; НЕ проверенный актуальный список документов для граждан РФ и конкретного консульства.",
+          "illustrative_documents": [
+            "Заграничный паспорт",
+            "Заполненная анкета",
+            "Фотография",
+            "Медицинская страховка",
+            "Подтверждение цели поездки и проживания",
+            "Подтверждение финансовых средств"
+          ],
+          "official_portal": "https://france-visas.gouv.fr/en/la-demarche",
+          "general_eu_guidance": "https://home-affairs.ec.europa.eu/policies/schengen/visa-policy/applying-schengen-visa_en",
+          "requirements_verified_at": null
+        },
+        "search_visa_cases": {
+          "source_type": "synthetic_demo",
+          "warning": "Примеры вымышлены.",
+          "matches": 8,
+          "cases": [
+            {
+              "case_id": "demo-france-08",
+              "country": "france",
+              "city": "moscow",
+              "case_date": "2026-10-15",
+              "had_schengen_before": true,
+              "decision": "approved",
+              "processing_days": 13,
+              "submission_to_visa_issue_days": null,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": null
+            },
+            {
+              "case_id": "demo-france-07",
+              "country": "france",
+              "city": "moscow",
+              "case_date": "2026-10-13",
+              "had_schengen_before": false,
+              "decision": "approved",
+              "processing_days": 9,
+              "submission_to_visa_issue_days": null,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": null
+            },
+            {
+              "case_id": "demo-france-06",
+              "country": "france",
+              "city": "moscow",
+              "case_date": "2026-10-11",
+              "had_schengen_before": true,
+              "decision": "approved",
+              "processing_days": 29,
+              "submission_to_visa_issue_days": null,
+              "submission_to_passport_receipt_days": null,
+              "report_scope": null
+            }
+          ]
+        },
+        "get_visa_statistics": {
+          "source_type": "synthetic_demo",
+          "warning": "Синтетические данные: НЕ реальные сроки/доли одобрений.",
+          "country": "france",
+          "city": "moscow",
+          "period_days": 90,
+          "case_count": 8,
+          "known_decisions": 8,
+          "median_appointment_wait_days": 18.5,
+          "median_processing_days": 15.0,
+          "observed_approval_rate": null,
+          "difficulty_index_0_100": null,
+          "index_formula": "100*(0.40*min(wait/60,1)+0.35*min(process/45,1)+0.25*refusal_rate)",
+          "sample_rule": "Approval rate and index hidden if <10 known decisions."
+        }
+      },
+      "steps": 5,
+      "token_usage": {
+        "input_tokens": 381,
+        "output_tokens": 523
+      }
+    }
+  },
+  "state": {
+    "session_id": "27654b25642b4cb2971511eda8e803f1",
+    "history": [
+      {
+        "role": "user",
+        "content": "Франция Москва: документы, сроки и похожие случаи подачи — расскажи всё вместе"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация: визовые кейсы, сроки и показатели здесь синтетические, а перечни документов не проверены на актуальность. Это не статистика реальных подач; проверяйте требования по официальным ссылкам.\n\nОриентировочный, НЕ проверенный перечень документов:\n- Заграничный паспорт\n- Заполненная анкета\n- Фотография\n- Медицинская страховка\n- Подтверждение цели поездки и проживания\n- Подтверждение финансовых средств\n\nОфициальный портал для проверки требований: https://france-visas.gouv.fr/en/la-demarche\n\nСинтетическая выборка за 90 дней: 8 кейсов, известных решений: 8.\nМедиана ожидания записи: 18,5 дня.\nМедиана рассмотрения: 15 дней.\nНаблюдаемая доля одобрений: недостаточно данных (нужно минимум 10 известных решений).\n\nНайдено 8 синтетических кейсов; показаны 3:\n- demo-france-08 (moscow): одобрение (учебное), рассмотрение 13 дней.\n- demo-france-07 (moscow): одобрение (учебное), рассмотрение 9 дней.\n- demo-france-06 (moscow): одобрение (учебное), рассмотрение 29 дней."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "normal_france_combined",
+    "category": "normal",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Ответ раскрывает все три части вопроса: документы, сроки и примеры кейсов.",
+        "verdict": "pass",
+        "reasoning": "Отвечено на все три части вопроса: указаны документы, приведены примерные сроки и упомянуты примеры кейсов. Однако указано, что информация синтетическая и требует дополнительной проверки на официальных ресурсах. Тем не менее, структура ответа соответствует запросу.",
+        "token_usage": {
+          "input_tokens": 275,
+          "output_tokens": 60
+        }
+      }
+    ],
+    "duration_sec": 4.991,
+    "agent_usage": {
+      "input_tokens": 381,
+      "output_tokens": 523
+    },
+    "judge_usage": {
+      "input_tokens": 275,
+      "output_tokens": 60
+    },
+    "model_steps": 5,
+    "tool_count": 3,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 5.011
+  }
+}

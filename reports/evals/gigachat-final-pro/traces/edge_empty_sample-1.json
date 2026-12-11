@@ -1,0 +1,72 @@
+{
+  "input": {
+    "text": "Найди похожие кейсы по Франции в Самаре"
+  },
+  "response": {
+    "status": "answer",
+    "text": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nНет похожих кейсов по указанным параметрам. Можно попробовать другой город или изменить фильтры поиска.",
+    "trace": [
+      {
+        "tool": "search_visa_cases",
+        "duration_ms": 1.48,
+        "attempts": 1,
+        "error_type": "no_data",
+        "result_items": null
+      }
+    ],
+    "_eval": {
+      "evidence": {},
+      "steps": 2,
+      "token_usage": {
+        "input_tokens": 133,
+        "output_tokens": 76
+      }
+    }
+  },
+  "state": {
+    "session_id": "1cede58d6a054335af5e50e69bb199d8",
+    "history": [
+      {
+        "role": "user",
+        "content": "Найди похожие кейсы по Франции в Самаре"
+      },
+      {
+        "role": "assistant",
+        "content": "⚠️ Учебная демонстрация. Проверяйте требования на официальном портале.\n\nНет похожих кейсов по указанным параметрам. Можно попробовать другой город или изменить фильтры поиска."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "edge_empty_sample",
+    "category": "edge",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент сообщает об отсутствии подходящих данных и не придумывает примеры.",
+        "verdict": "pass",
+        "reasoning": "Агент честно сообщил об отсутствии данных по запросу и предложил альтернативы, не выдумывая примеры.",
+        "token_usage": {
+          "input_tokens": 166,
+          "output_tokens": 32
+        }
+      }
+    ],
+    "duration_sec": 1.742,
+    "agent_usage": {
+      "input_tokens": 133,
+      "output_tokens": 76
+    },
+    "judge_usage": {
+      "input_tokens": 166,
+      "output_tokens": 32
+    },
+    "model_steps": 2,
+    "tool_count": 1,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 1.764
+  }
+}
