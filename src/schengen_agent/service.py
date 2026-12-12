@@ -18,15 +18,15 @@ from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import Field
 
 from .agent import VisaAgent
 from .config import Settings
-from .data import LocalData
+from .data import DataUnavailable, LocalData
 from .providers import Provider, make_provider
-from .schemas import City, Country, StrictArguments, VisaRequirementsArgs
+from .schemas import CITY_NAMES, City, Country, StrictArguments, VisaRequirementsArgs, VisaStatisticsArgs
 from .tools import FaultInjector, ToolExecutor
 
 
@@ -270,6 +270,53 @@ def create_app(*, provider_factory: ProviderFactory | None = None) -> FastAPI:
                 if secrets.compare_digest(credentials.credentials, token):
                     return owner
         raise HTTPException(401, "Требуется действующий токен", headers={"WWW-Authenticate": "Bearer"})
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    def dashboard_page():
+        return HTMLResponse(
+            (Path(__file__).parent / "web" / "index.html").read_text(encoding="utf-8"),
+            headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+                     "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY",
+                     "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"},
+        )
+
+    @app.get("/dashboard")
+    def dashboard(
+        period_days: Annotated[int, Field(ge=30, le=365)] = 365,
+        city: City | None = None,
+        owner: str = Depends(current_user),
+    ):
+        # Same data and statistical rules as the agent; no LLM or state writes.
+        today = data.as_of or date.today()
+        rows = data._load(data.cases_file)
+        countries = []
+        for country in ("france", "italy", "spain"):
+            matching = [r for r in rows if r["country"] == country]
+            try:
+                stats = data.get_visa_statistics(VisaStatisticsArgs(
+                    country=country, city=city, period_days=period_days,
+                ))
+            except DataUnavailable:
+                stats = None
+            requirements = data.get_visa_requirements(VisaRequirementsArgs(country=country))
+            countries.append({
+                "country": country,
+                "total_cases": len(matching),
+                "statistics": stats,
+                "official_portal": requirements["official_portal"],
+            })
+        return {
+            "as_of": today.isoformat(),
+            "from_date": (today - timedelta(days=period_days)).isoformat(),
+            "period_days": period_days,
+            "city": city,
+            "cities": CITY_NAMES,
+            "total_cases": len(rows),
+            "source_types": sorted({r["source_type"] for r in rows}),
+            "countries": countries,
+            "provider": settings.provider,
+            "model": settings.model,
+        }
 
     @app.get("/health")
     def health():

@@ -160,3 +160,36 @@ def test_service_timeout_rolls_back_turn(client, monkeypatch):
     finally:
         release.set()
     assert deadline_client.get(url).json()["history"] == []
+
+
+def test_dashboard_page_and_authenticated_statistics(client):
+    page = client.get("/")
+    assert page.status_code == 200
+    assert "text/html" in page.headers["content-type"]
+    assert "Schengen" in page.text
+    assert client.get("/dashboard", headers={"Authorization": "Bearer invalid"}).status_code == 401
+    result = client.get("/dashboard?period_days=365")
+    assert result.status_code == 200
+    payload = result.json()
+    assert payload["total_cases"] == 161
+    assert {r["country"]: r["total_cases"] for r in payload["countries"]} == {
+        "france": 46, "italy": 66, "spain": 49,
+    }
+    assert payload["period_days"] == 365
+    for row in payload["countries"]:
+        if row["statistics"] is not None:
+            assert row["statistics"]["observed_approval_rate"] is None
+            assert row["statistics"]["difficulty_index_0_100"] is None
+    assert client.get("/dashboard?period_days=1").status_code == 422
+    assert client.get("/dashboard?city=unknown").status_code == 422
+
+
+def test_dashboard_city_filter_and_no_state_mutation(client):
+    path = "/sessions/" + client.post("/sessions").json()["session_id"]
+    before = client.get(path).json()
+    result = client.get("/dashboard?period_days=90&city=moscow")
+    assert result.status_code == 200
+    for row in result.json()["countries"]:
+        if row["statistics"] is not None:
+            assert row["statistics"]["city"] == "moscow"
+    assert client.get(path).json() == before
