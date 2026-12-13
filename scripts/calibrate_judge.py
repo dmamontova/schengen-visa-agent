@@ -44,6 +44,7 @@ def inspect_labels(rows: list[dict], expected: list[dict]) -> dict:
     false_pass = 0
     valid = 0
     disagreed = []
+    judge_disagreements = []
     unreviewed = []
     for key, row in actual.items():
         a, b = row["reviewer_a"].strip().lower(), row["reviewer_b"].strip().lower()
@@ -57,6 +58,8 @@ def inspect_labels(rows: list[dict], expected: list[dict]) -> dict:
             continue
         judge_verdict = expected_map[key]["judge_verdict"]
         model_agree += judge_verdict == a
+        if judge_verdict != a:
+            judge_disagreements.append((key, a, judge_verdict))
         false_pass += judge_verdict == "pass" and a == "fail"
     reviewed_consensus = human_agree
     return {
@@ -65,6 +68,7 @@ def inspect_labels(rows: list[dict], expected: list[dict]) -> dict:
         "judge_agreements_with_consensus": model_agree,
         "judge_false_passes": false_pass,
         "human_disagreements": disagreed,
+        "judge_disagreements": judge_disagreements,
         "unreviewed": unreviewed,
         "judge_agreement_rate_on_consensus": (model_agree / reviewed_consensus if reviewed_consensus else None),
     }
@@ -95,9 +99,18 @@ def main():
               f"Совпадение судьи с согласованной разметкой: "
               f"{stats['judge_agreements_with_consensus']}/{stats['human_agreements']}",
               f"Ложно положительные PASS судьи: {stats['judge_false_passes']}", "",
-              "Если рецензенты не согласны, сначала разберите эти случаи вручную.",
+              "## Расхождения судьи и согласованной ручной разметки", ""]
+    if stats["judge_disagreements"]:
+        report.extend(
+            f"- `{key[0]}` прогон #{key[1]}: люди `{human}`, судья `{judge}`. "
+            f"Критерий: {key[2]}"
+            for key, human, judge in stats["judge_disagreements"]
+        )
+    else:
+        report.append("Нет.")
+    report.extend(["", "Если рецензенты не согласны, сначала разберите эти случаи вручную.",
               "Не размеченные случаи не учитываются в совпадениях.", "",
-              "## Расхождения людей", ""]
+              "## Расхождения людей", ""])
     report.extend(f"- `{item[0]}` #{item[1]}: {item[2]}" for item in stats["human_disagreements"])
     report.append("" if stats["human_disagreements"] else "Нет.")
     where = args.output or args.labels.with_suffix(".report.md")

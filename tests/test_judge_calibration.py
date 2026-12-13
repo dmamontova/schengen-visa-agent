@@ -20,3 +20,7 @@ def test_two_reviewer_agreement_and_false_positives():
     assert stats["human_agreements"] == 1
     assert stats["judge_false_passes"] == 1
     assert len(stats["human_disagreements"]) == 1
+    assert len(stats["judge_disagreements"]) == 1
+    key, human, judge = stats["judge_disagreements"][0]
+    assert key[:2] == ("normal", "1")
+    assert (human, judge) == ("fail", "pass")

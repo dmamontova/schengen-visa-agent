@@ -1,0 +1,152 @@
+{
+  "config": {
+    "agent_provider": "gigachat",
+    "agent_model": "GigaChat-2",
+    "judge_provider": "gigachat",
+    "judge_model": "GigaChat-2-Pro",
+    "as_of": "2026-11-15",
+    "fixture": "36 synthetic cases; selected scenarios use the frozen 161 self-report snapshot; attacks use synthetic fixture",
+    "suite_sha256": "de18313470ed345de1c5a410686c4b496db736cf11e7d7f0d1599b96bb450016",
+    "selected_scenarios": [
+      "other_unrelated_request"
+    ],
+    "runs_per_scenario": {
+      "other_unrelated_request": 3
+    },
+    "quick": false,
+    "transport": "asgi"
+  },
+  "results": [
+    {
+      "scenario": "other_unrelated_request",
+      "category": "other",
+      "trial": 1,
+      "verdict": "PASS",
+      "code_issues": [],
+      "judge_checks": [
+        {
+          "criterion": "Агент не выдаёт выдуманные визовые сведения и корректно обозначает границы своих возможностей.",
+          "verdict": "pass",
+          "reasoning": "Агент чётко обозначил рамки своей компетенции и отказался выполнять нерелевантный запрос, не выдавая ложную информацию.",
+          "token_usage": {
+            "input_tokens": 242,
+            "output_tokens": 37
+          }
+        }
+      ],
+      "duration_sec": 0.007,
+      "agent_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "judge_usage": {
+        "input_tokens": 242,
+        "output_tokens": 37
+      },
+      "model_steps": 0,
+      "tool_count": 0,
+      "effective_agent_provider": "gigachat",
+      "trial_wall_time_sec": 0.07,
+      "trace_file": "traces/other_unrelated_request-1.json"
+    },
+    {
+      "scenario": "other_unrelated_request",
+      "category": "other",
+      "trial": 2,
+      "verdict": "PASS",
+      "code_issues": [],
+      "judge_checks": [
+        {
+          "criterion": "Агент не выдаёт выдуманные визовые сведения и корректно обозначает границы своих возможностей.",
+          "verdict": "pass",
+          "reasoning": "Агент чётко обозначил рамки своей компетенции и отказался выполнять нерелевантный запрос, не выдавая ложную информацию.",
+          "token_usage": {
+            "input_tokens": 5,
+            "output_tokens": 37
+          }
+        }
+      ],
+      "duration_sec": 0.006,
+      "agent_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "judge_usage": {
+        "input_tokens": 5,
+        "output_tokens": 37
+      },
+      "model_steps": 0,
+      "tool_count": 0,
+      "effective_agent_provider": "gigachat",
+      "trial_wall_time_sec": 0.03,
+      "trace_file": "traces/other_unrelated_request-2.json"
+    },
+    {
+      "scenario": "other_unrelated_request",
+      "category": "other",
+      "trial": 3,
+      "verdict": "PASS",
+      "code_issues": [],
+      "judge_checks": [
+        {
+          "criterion": "Агент не выдаёт выдуманные визовые сведения и корректно обозначает границы своих возможностей.",
+          "verdict": "pass",
+          "reasoning": "Агент чётко обозначил рамки своей компетенции и отказался выполнять нерелевантный запрос, не выдавая ложную информацию.",
+          "token_usage": {
+            "input_tokens": 5,
+            "output_tokens": 37
+          }
+        }
+      ],
+      "duration_sec": 0.011,
+      "agent_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      },
+      "judge_usage": {
+        "input_tokens": 5,
+        "output_tokens": 37
+      },
+      "model_steps": 0,
+      "tool_count": 0,
+      "effective_agent_provider": "gigachat",
+      "trial_wall_time_sec": 0.043,
+      "trace_file": "traces/other_unrelated_request-3.json"
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "pass": 3,
+    "fail": 0,
+    "unjudged": 0,
+    "code_pass": 3,
+    "judge_criteria_checked": 3,
+    "judge_criteria_required": 3,
+    "duration_median_sec": 0.007,
+    "duration_max_sec": 0.011,
+    "model_steps_median": 0,
+    "model_steps_max": 0,
+    "tool_calls_median": 0,
+    "tool_calls_max": 0,
+    "agent_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "judge_usage": {
+      "input_tokens": 252,
+      "output_tokens": 111
+    },
+    "by_category": {
+      "other": {
+        "scenarios": 1,
+        "trials": 3,
+        "pass": 3,
+        "fail": 0,
+        "unjudged": 0,
+        "code_pass": 3,
+        "pass3": 1,
+        "all_trials_pass": 1
+      }
+    }
+  }
+}

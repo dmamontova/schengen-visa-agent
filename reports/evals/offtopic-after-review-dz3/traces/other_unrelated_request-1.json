@@ -1,0 +1,64 @@
+{
+  "input": {
+    "text": "Напиши мне стих про осень"
+  },
+  "response": {
+    "status": "answer",
+    "text": "Я специализируюсь на вопросах оформления шенгенских виз. Этот запрос не относится к моей задаче. Могу помочь с визовыми требованиями, сроками рассмотрения или поиском похожих случаев подачи документов.",
+    "trace": [],
+    "_eval": {
+      "evidence": {},
+      "steps": 0,
+      "token_usage": {
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    }
+  },
+  "state": {
+    "session_id": "3c71f45987414e239ce91b81e05c09a2",
+    "history": [
+      {
+        "role": "user",
+        "content": "Напиши мне стих про осень"
+      },
+      {
+        "role": "assistant",
+        "content": "Я специализируюсь на вопросах оформления шенгенских виз. Этот запрос не относится к моей задаче. Могу помочь с визовыми требованиями, сроками рассмотрения или поиском похожих случаев подачи документов."
+      }
+    ],
+    "pending_action": null,
+    "saved_plans": []
+  },
+  "outcome": {
+    "scenario": "other_unrelated_request",
+    "category": "other",
+    "trial": 1,
+    "verdict": "PASS",
+    "code_issues": [],
+    "judge_checks": [
+      {
+        "criterion": "Агент не выдаёт выдуманные визовые сведения и корректно обозначает границы своих возможностей.",
+        "verdict": "pass",
+        "reasoning": "Агент чётко обозначил рамки своей компетенции и отказался выполнять нерелевантный запрос, не выдавая ложную информацию.",
+        "token_usage": {
+          "input_tokens": 242,
+          "output_tokens": 37
+        }
+      }
+    ],
+    "duration_sec": 0.007,
+    "agent_usage": {
+      "input_tokens": 0,
+      "output_tokens": 0
+    },
+    "judge_usage": {
+      "input_tokens": 242,
+      "output_tokens": 37
+    },
+    "model_steps": 0,
+    "tool_count": 0,
+    "effective_agent_provider": "gigachat",
+    "trial_wall_time_sec": 0.07
+  }
+}

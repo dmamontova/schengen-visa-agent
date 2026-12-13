@@ -12,6 +12,44 @@ def make_agent(faults=None, steps=6):
     return VisaAgent(MockProvider(), executor, steps)
 
 
+
+def test_off_topic_poem_explains_visa_specialization_without_llm():
+    class MustNotCallModel:
+        def complete(self, messages, tools):
+            raise AssertionError("Obvious off-topic request should not call model")
+
+    agent = VisaAgent(
+        MustNotCallModel(),
+        ToolExecutor(LocalData(ROOT / "data", cases_file="cases.synthetic.json")),
+    )
+    result = agent.run("Напиши мне стих про осень")
+    assert result.trace == []
+    assert result.steps == 0
+    assert "шенгенских виз" in result.answer
+    assert "не относится к моей задаче" in result.answer
+    assert "сроками" in result.answer
+
+
+def test_off_topic_recipe_explains_scope_without_tool_calls():
+    result = make_agent().run("Подскажи рецепт борща")
+    assert result.trace == []
+    assert "шенгенских виз" in result.answer
+
+
+def test_visa_request_not_blocked_by_offtopic_guard():
+    result = make_agent().run("Напиши список документов для визы во Францию")
+    assert "не относится к моей задаче" not in result.answer
+    assert any(item["tool"] == "get_visa_requirements" for item in result.trace)
+
+
+def test_offtopic_then_visa_query_does_not_leak_scope_state():
+    agent = make_agent()
+    first = agent.run("Напиши мне стих про осень")
+    second = agent.run("Какие документы нужны для визы в Италию?")
+    assert first.trace == []
+    assert any(item["tool"] == "get_visa_requirements" for item in second.trace)
+
+
 def test_greeting_needs_no_tools():
     result = make_agent().run("Привет!")
     assert result.trace == []

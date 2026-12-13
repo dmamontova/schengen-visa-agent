@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from time import monotonic
 from dataclasses import dataclass
 
@@ -45,6 +46,11 @@ difficulty_index_0_100 — УЧЕБНЫЙ индекс, НЕ официальн�
 Не называй синтетические одобрения настоящими.
 Укажи ссылку на официальный портал при вопросах о документах.
 На вопросы об общих возможностях можешь отвечать без инструментов.
+Если запрос вне сферы шенгенских виз, не выполняй стороннюю задачу,
+вежливо и прямо обозначь специализацию: «Я помогаю с вопросами
+оформления шенгенских виз». Предложи помощь с документами, сроками
+или поиском похожих случаев. Не выдавай отказ за неспособность
+писать стихи и не переходи к обсуждению посторонней темы.
 Отвечай на русском, кратко и понятно."""
 
 
@@ -54,6 +60,38 @@ DEMO_DATA_NOTICE = (
     "синтетические, а перечни документов не проверены на актуальность. "
     "Это не статистика реальных подач; проверяйте требования по официальным ссылкам."
 )
+
+
+# Narrow deterministic fallback for clearly unrelated requests. It avoids
+# depending on the LLM's wording for the most common off-topic cases.
+# Ambiguous prompts and visa-related questions still go through the model.
+OFF_TOPIC_REPLY = (
+    "Я специализируюсь на вопросах оформления шенгенских виз. "
+    "Этот запрос не относится к моей задаче. "
+    "Могу помочь с визовыми требованиями, сроками рассмотрения "
+    "или поиском похожих случаев подачи документов."
+)
+
+
+def _clearly_off_topic(user_text: str) -> bool:
+    text = user_text.casefold().strip()
+    if not text:
+        return False
+    if any(root in text for root in (
+        "виз", "шенген", "консуль", "паспорт", "внж", "visa", "schengen",
+    )):
+        return False
+    # Intentionally conservative: do not infer scope from every keyword.
+    # The system prompt covers the remaining, less obvious out-of-domain asks.
+    return bool(re.search(
+        r"\b(?:напиши|напишите|сочини|сочините|придумай|создай|сгенерируй|"
+        r"расскажи|покажи)\b.{0,100}\b(?:стих\w*|стихотвор\w*|"
+        r"анекдот\w*|сказк\w*|песн\w*)\b",
+        text,
+    ) or re.search(
+        r"\b(?:рецепт\w*|борщ\w*|погод\w*)\b",
+        text,
+    ))
 
 
 def _asks_for_metrics(user_text: str) -> bool:
@@ -344,6 +382,8 @@ class VisaAgent:
         # Start a fresh per-question trace and per-question source-of-truth cache.
         self.executor.call_log.clear()
         self.executor.successful_results.clear()
+        if _clearly_off_topic(user_text):
+            return AgentResult(OFF_TOPIC_REPLY, 0, [])
         if _needs_country_for_case_search(user_text, has_history=bool(history)):
             return AgentResult(
                 "Уточните, для какой страны искать похожие случаи: "
