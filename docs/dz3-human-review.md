@@ -31,21 +31,22 @@
 
 В следующей версии добавлено явное правило для запросов вне темы: агент сообщает о своей специализации на шенгенских визах и возвращает к поддерживаемым вопросам. Для очевидных стихотворных и некоторых других посторонних запросов предусмотрен консервативный детерминированный ответ, без обращения к модели и инструментам. Добавлены регрессионные тесты.
 
-**Не переписываем исходный отчёт 49/49 PASS.** Он отражает ответы и оценки версии, протестированной 11 декабря. Улучшенный код нужно проверить отдельным запуском того же сценария и при необходимости новым полным прогоном.
+**Не переписываем исходный отчёт 49/49 PASS.** Он отражает ответы и оценки версии, протестированной 11 декабря. 13 декабря выполнен [отдельный повтор проблемного сценария](../reports/evals/offtopic-after-review-dz3/eval_report.md): 3/3 PASS с судьёй GigaChat-2-Pro. Полный набор с реальным судьёй после этой правки не повторяли.
 
 ## Воспроизведение
 
 ```bash
 python scripts/calibrate_judge.py \
   --results reports/evals/gigachat-final-pro/results.json \
-  --labels reports/evals/gigachat-final-pro/human_labels.csv
+  --labels reports/evals/gigachat-final-pro/human_labels.csv \
+  --output reports/evals/local-human-review.md
 
 python scripts/run_evals.py \
   --scenario other_unrelated_request \
   --agent-provider gigachat \
   --judge-provider gigachat \
   --judge-model GigaChat-2-Pro \
-  --output reports/evals/offtopic-after-review
+  --output reports/evals/local-offtopic
 ```
 
 Файлы ручной разметки: `human_labels.csv` и `human_review.xlsx`; машинный отчёт исходного прогона: `eval_report.md`, `results.json`, `traces/`. Два ложных PASS выявлены на небольшом наборе, поэтому 93,75% согласия не следует переносить на все новые обращения. Самоотчёты Telegram остаются учебными, а не официальными визовыми данными.

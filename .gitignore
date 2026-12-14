@@ -35,3 +35,7 @@ sessions.sqlite3*
 *.crt
 *.p12
 *.pfx
+
+# Local eval reruns; preserve committed historical reports
+/reports/evals/latest/
+/reports/evals/local-*

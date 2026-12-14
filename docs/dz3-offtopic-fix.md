@@ -13,11 +13,12 @@
 
 ## Проверка
 
+13 декабря сохранён [отдельный отчёт](../reports/evals/offtopic-after-review-dz3/eval_report.md): 3/3 PASS, без вызова модели агентом, с GigaChat-2-Pro в роли судьи. Полный набор с реальным судьёй после правки не повторяли.
+
 ```bash
 python -m pytest -q
-python scripts/finalize_manual_review_docs.py
-python scripts/calibrate_judge.py --results reports/evals/gigachat-final-pro/results.json --labels reports/evals/gigachat-final-pro/human_labels.csv
-python scripts/run_evals.py --scenario other_unrelated_request --agent-provider gigachat --judge-provider gigachat --judge-model GigaChat-2-Pro --output reports/evals/offtopic-after-review
+python scripts/calibrate_judge.py --results reports/evals/gigachat-final-pro/results.json --labels reports/evals/gigachat-final-pro/human_labels.csv --output reports/evals/local-human-review.md
+python scripts/run_evals.py --scenario other_unrelated_request --agent-provider gigachat --judge-provider gigachat --judge-model GigaChat-2-Pro --output reports/evals/local-offtopic
 ```
 
 Не заменяйте прежнюю папку `gigachat-final-pro` новой оценкой: она документирует исходную модель и ошибки оценщика.

@@ -10,7 +10,7 @@
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev,service,gigachat]'
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 `.env` — локальный файл; `.env.example` — публичный шаблон. Не заменяйте шаблон реальным ключом и не отправляйте скриншоты с ключом. Для проверок без GigaChat достаточно настроек `mock` из шаблона.
@@ -68,7 +68,7 @@ python -c "import os; from pathlib import Path; from dotenv import load_dotenv; 
 
 ## HTTP-токены и SQLite
 
-Для запуска FastAPI из Swagger понадобится токен доступа к сессиям. Каждому участнику или тестовому пользователю назначается отдельный случайный токен:
+Для запуска веб-интерфейса и FastAPI из Swagger понадобится токен доступа к сессиям. Каждому участнику или тестовому пользователю назначается отдельный случайный токен:
 
 ```bash
 python -c 'import secrets; print(secrets.token_urlsafe(32))'
@@ -90,7 +90,7 @@ AGENT_MAX_CONTEXT_BYTES=48000
 python -m uvicorn schengen_agent.service:create_app --factory
 ```
 
-Swagger: `http://127.0.0.1:8000/docs`. В самостоятельных eval-прогонах скрипт создаёт временные тестовые токены и SQLite, поэтому `AGENT_SESSION_TOKENS` для него вручную настраивать не требуется.
+Веб-интерфейс: `http://127.0.0.1:8000/`. Swagger: `http://127.0.0.1:8000/docs`. Если порт занят, добавьте `--port 8001` к команде запуска. В самостоятельных eval-прогонах скрипт создаёт временные тестовые токены и SQLite, поэтому `AGENT_SESSION_TOKENS` для него вручную настраивать не требуется.
 
 ## Перед коммитом
 
