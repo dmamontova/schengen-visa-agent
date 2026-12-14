@@ -458,5 +458,3 @@ python scripts/calibrate_judge.py \
   --labels reports/evals/gigachat-final-pro/human_labels.csv \
   --output reports/evals/local-human-review.md
 ```
-
-[Чек-лист проверки репозитория](docs/dz3-review.md).
